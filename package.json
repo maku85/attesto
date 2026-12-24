@@ -28,7 +28,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.13.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
