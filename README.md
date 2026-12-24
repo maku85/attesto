@@ -179,7 +179,8 @@ Most labels were written together with the judge's prompt and flatter it.
 ## Development
 
 ```sh
-pnpm typecheck && pnpm lint && pnpm test
+pnpm check     # typecheck, lint and tests
+pnpm format    # fix formatting and safe lint issues
 ```
 
 ```

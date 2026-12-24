@@ -15,7 +15,7 @@ it("README links to files that exist, and to every ADR", () => {
 });
 
 it("README names every MCP tool and every environment variable", () => {
-  const tools = [...read("src/mcp/server.ts").matchAll(/registerTool\(\s*"([a-z_]+)"/g)];
+  const tools = [...read("src/mcp/server.ts").matchAll(/registerTool\(\s*["']([a-z_]+)["']/g)];
   expect(tools.length).toBe(8);
   for (const [, name] of tools) expect(readme).toContain(`\`${name}\``);
   const sources = [

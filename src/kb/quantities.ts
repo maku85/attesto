@@ -113,7 +113,7 @@ const ONE = new RegExp(
   "giu",
 );
 
-function valueOf(words: string, lang: Lang): number {
+function numberFromWords(words: string, lang: Lang): number {
   let total = 0;
   let current = 0;
   for (const [word] of words
@@ -134,7 +134,7 @@ function wordsToDigits(text: string, lang: Lang): string {
   const prepared = text.replace(HALF, "0.5 ").replace(ONE, "1 ");
   // "One" on its own stays a word: in Italian and German it is also an article.
   const digits = (words: string) => {
-    const value = valueOf(words, lang);
+    const value = numberFromWords(words, lang);
     return value > 1 ? String(value) : undefined;
   };
   if (lang === "en") return prepared.replace(EN_NUMBER, (match) => digits(match) ?? match);

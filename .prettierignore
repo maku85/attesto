@@ -1,6 +1,0 @@
-dist
-pnpm-lock.yaml
-data
-evals/recordings.jsonl
-evals/results.md
-evals/audit-*

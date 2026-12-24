@@ -287,7 +287,7 @@ describe("report", () => {
     const readme = "before\n<!-- eval:start -->\nold\n<!-- eval:end -->\nafter\n";
     const updated = updateReadme(readme, report);
     expect(updated).toMatch(
-      /^before\n<!-- eval:start -->\n\n\| Metric[^]*\n\n<!-- eval:end -->\nafter\n$/,
+      /^before\n<!-- eval:start -->\n\n\| Metric[\s\S]*\n\n<!-- eval:end -->\nafter\n$/,
     );
     expect(updateReadme(updated, report)).toBe(updated);
     expect(() => updateReadme("no markers", report)).toThrow("markers");

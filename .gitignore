@@ -9,3 +9,10 @@ data/private/
 *.db-*
 .env
 .env.*
+
+# agent files and private notes: local only
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
+notes/
