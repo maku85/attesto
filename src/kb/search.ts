@@ -1,16 +1,16 @@
-import { listEntries, type Entry, type EntryType } from "./entries.ts";
-import type { KnowledgeBase } from "./schema.ts";
-import { tokenize } from "./tokens.ts";
+import { type Entry, type EntryType, listEntries } from './entries.ts';
+import type { KnowledgeBase } from './schema.ts';
+import { tokenize } from './tokens.ts';
 
 export type SearchFilters = { types?: EntryType[]; skill?: string };
-export type SearchHit = Pick<Entry, "id" | "type" | "title" | "ownerId"> & { score: number };
+export type SearchHit = Pick<Entry, 'id' | 'type' | 'title' | 'ownerId'> & { score: number };
 
 /** Ranks entries by the share of query words found in them or in the names of their skills. */
 export function searchKb(kb: KnowledgeBase, query: string, filters: SearchFilters = {}) {
   const words = [...new Set(tokenize(query))];
   const entries = listEntries(kb);
   const skillTexts = new Map(
-    entries.filter(({ type }) => type === "skill").map(({ id, texts }) => [id, texts]),
+    entries.filter(({ type }) => type === 'skill').map(({ id, texts }) => [id, texts]),
   );
 
   const hits: SearchHit[] = [];

@@ -1,9 +1,9 @@
-import { localize } from "../../kb/entries.ts";
-import { formatDay } from "./dates.ts";
-import { fixed, fromKb, type Block, type Line } from "./layout.ts";
-import { LABELS } from "./labels.ts";
-import type { Claim } from "../document.ts";
-import type { TemplateInput } from "./index.ts";
+import { localize } from '../../kb/entries.ts';
+import type { Claim } from '../document.ts';
+import { formatDay } from './dates.ts';
+import type { TemplateInput } from './index.ts';
+import { LABELS } from './labels.ts';
+import { type Block, fixed, fromKb, type Line } from './layout.ts';
 
 const SENTENCES_PER_PARAGRAPH = 3;
 
@@ -25,14 +25,14 @@ export function letterTemplate({ document, kb, analysis }: TemplateInput): Block
   const claims = document.sections.flatMap((section) => section.claims);
   const toLine = ({ id, text, sources }: Claim): Line => ({
     text,
-    origin: "claim",
+    origin: 'claim',
     sources,
     claimId: id,
   });
 
   // Why the person writes comes first, as a paragraph of its own.
   const motivations = new Set(
-    kb.statements.filter(({ kind }) => kind === "motivation").map(({ id }) => id),
+    kb.statements.filter(({ kind }) => kind === 'motivation').map(({ id }) => id),
   );
   const isMotivation = ({ sources }: Claim) =>
     sources.length > 0 && sources.every((id) => motivations.has(id));
@@ -48,24 +48,24 @@ export function letterTemplate({ document, kb, analysis }: TemplateInput): Block
       }, [])
     : chunk(rest, SENTENCES_PER_PARAGRAPH);
 
-  const posting = (text: string): Line => ({ text, origin: "posting", sources: [] });
-  const paragraph = (...lines: Line[]): Block => ({ kind: "paragraph", lines });
+  const posting = (text: string): Line => ({ text, origin: 'posting', sources: [] });
+  const paragraph = (...lines: Line[]): Block => ({ kind: 'paragraph', lines });
   return [
     {
-      kind: "lines",
+      kind: 'lines',
       lines: sender.flatMap((text) => (text ? [fromKb(text, person.id)] : [])),
     },
-    ...(recipient.length > 0 ? [{ kind: "lines" as const, lines: recipient.map(posting) }] : []),
+    ...(recipient.length > 0 ? [{ kind: 'lines' as const, lines: recipient.map(posting) }] : []),
     paragraph(fixed(formatDay(document.asOf, lang))),
-    { kind: "heading", line: posting(label.subject(analysis.title)) },
+    { kind: 'heading', line: posting(label.subject(analysis.title)) },
     paragraph(fixed(label.salutation)),
     paragraph(posting(label.opening(analysis.title, analysis.company))),
     ...(opening.length > 0 ? [paragraph(...opening)] : []),
     ...paragraphs.map((group) => paragraph(...group.map(toLine))),
     ...(person.workCertificatesAvailable ? [paragraph(fromKb(label.certificates, person.id))] : []),
     paragraph(fixed(label.invitation)),
-    { kind: "lines", lines: [fixed(label.closing)] },
-    { kind: "lines", lines: [fromKb(person.name, person.id)] },
+    { kind: 'lines', lines: [fixed(label.closing)] },
+    { kind: 'lines', lines: [fromKb(person.name, person.id)] },
   ];
 }
 

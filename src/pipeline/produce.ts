@@ -1,20 +1,20 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
-import type { KnowledgeBase } from "../kb/schema.ts";
-import { resolveModel, type LlmProvider } from "../llm/provider.ts";
-import { getJobAnalysis, saveJobAnalysis } from "../store/jobs.ts";
-import { getRun, storeOutputHash } from "../store/runs.ts";
-import { analyzePosting, type JobAnalysis } from "./analyze.ts";
-import { buildReport, reportToMarkdown, type ProvenanceReport } from "./provenance.ts";
-import type { Document } from "./document.ts";
-import { htmlToPdf } from "./pdf.ts";
-import { toHtml, toMarkdown } from "./render.ts";
-import { generateDocument, type RunRequest, type RunResult } from "./run.ts";
-import { layOut } from "./templates/index.ts";
-import type { Template } from "./templates/styles.ts";
-import { changedSources } from "./verify/document.ts";
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import type { KnowledgeBase } from '../kb/schema.ts';
+import { type LlmProvider, resolveModel } from '../llm/provider.ts';
+import { getJobAnalysis, saveJobAnalysis } from '../store/jobs.ts';
+import { getRun, storeOutputHash } from '../store/runs.ts';
+import { analyzePosting, type JobAnalysis } from './analyze.ts';
+import type { Document } from './document.ts';
+import { htmlToPdf } from './pdf.ts';
+import { buildReport, type ProvenanceReport, reportToMarkdown } from './provenance.ts';
+import { toHtml, toMarkdown } from './render.ts';
+import { generateDocument, type RunRequest, type RunResult } from './run.ts';
+import { layOut } from './templates/index.ts';
+import type { Template } from './templates/styles.ts';
+import { changedSources } from './verify/document.ts';
 
 export type Job = { id: string; analysis: JobAnalysis };
 
@@ -50,20 +50,20 @@ export async function produce(request: ProduceRequest): Promise<ProduceResult> {
   mkdirSync(outDir, { recursive: true, mode: 0o700 });
   const { document, verifications } = await generateDocument(request);
 
-  onProgress?.("Rendering");
+  onProgress?.('Rendering');
   const blocks = layOut({ document, kb, analysis: job.analysis, photo });
   const report = buildReport(document, blocks, verifications, kb);
   const html = toHtml(blocks, { lang: document.language, type: document.type, template });
   const write = outputWriter(db, document.runId, join(outDir, baseName(document)));
   const files = [
-    write("md", toMarkdown(blocks)),
-    write("html", html),
-    write("document.json", JSON.stringify(document, null, 2) + "\n"),
-    write("provenance.md", reportToMarkdown(report)),
-    write("provenance.json", JSON.stringify(report, null, 2) + "\n"),
+    write('md', toMarkdown(blocks)),
+    write('html', html),
+    write('document.json', JSON.stringify(document, null, 2) + '\n'),
+    write('provenance.md', reportToMarkdown(report)),
+    write('provenance.json', JSON.stringify(report, null, 2) + '\n'),
   ];
   // Last, so that a browser that fails cannot cost the rest.
-  if (browser) files.push(write("pdf", await htmlToPdf(browser, html)));
+  if (browser) files.push(write('pdf', await htmlToPdf(browser, html)));
   return { document, verifications, report, files };
 }
 
@@ -79,7 +79,7 @@ export type RenderRequest = Appearance & {
  * file, so it cannot be used to render a claim that was not accepted.
  */
 export async function renderRun(request: RenderRequest): Promise<string[]> {
-  const { db, kb, outDir, template = "classic", photo = false, browser } = request;
+  const { db, kb, outDir, template = 'classic', photo = false, browser } = request;
   const run = getRun(db, request.runId);
   if (!run) throw new Error(`No run has the ID ${request.runId}`);
   const { document, verifications } = run;
@@ -94,7 +94,7 @@ export async function renderRun(request: RenderRequest): Promise<string[]> {
   );
   if (changed.length > 0) {
     throw new Error(
-      `Entries behind the claims have changed since (${changed.join(", ")}). Generate it again.`,
+      `Entries behind the claims have changed since (${changed.join(', ')}). Generate it again.`,
     );
   }
   const { analysis } = storedJob(db, run.jobAnalysisId);
@@ -119,12 +119,12 @@ function outputWriter(db: DatabaseSync, runId: string, base: string) {
   return (extension: string, content: string | Buffer): string => {
     const file = `${base}.${extension}`;
     try {
-      writeFileSync(file, content, { flag: "wx", mode: 0o600 });
+      writeFileSync(file, content, { flag: 'wx', mode: 0o600 });
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       throw new Error(`${file} already exists`, { cause: error });
     }
-    storeOutputHash(db, runId, extension, createHash("sha256").update(content).digest("hex"));
+    storeOutputHash(db, runId, extension, createHash('sha256').update(content).digest('hex'));
     return file;
   };
 }
@@ -132,6 +132,6 @@ function outputWriter(db: DatabaseSync, runId: string, base: string) {
 /** Today in the local time zone, as YYYY-MM-DD. */
 export function today(): string {
   const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
+  const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

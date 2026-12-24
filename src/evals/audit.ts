@@ -1,13 +1,13 @@
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { parse, stringify } from "yaml";
-import { z } from "zod";
-import type { KnowledgeBase } from "../kb/schema.ts";
-import { listSources } from "../kb/sources.ts";
-import type { Verification } from "../pipeline/document.ts";
-import { AUDIT_KEY, AUDIT_SAMPLE, EVAL_DATE } from "./paths.ts";
-import type { PostingResult } from "./postings.ts";
-import type { Count } from "./stats.ts";
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { parse, stringify } from 'yaml';
+import { z } from 'zod';
+import type { KnowledgeBase } from '../kb/schema.ts';
+import { listSources } from '../kb/sources.ts';
+import type { Verification } from '../pipeline/document.ts';
+import { AUDIT_KEY, AUDIT_SAMPLE, EVAL_DATE } from './paths.ts';
+import type { PostingResult } from './postings.ts';
+import type { Count } from './stats.ts';
 
 const SAMPLE_PER_GROUP = 50;
 
@@ -28,9 +28,9 @@ export function writeAuditSample(
   paths = { sample: AUDIT_SAMPLE, key: AUDIT_KEY },
 ): number {
   if (existsSync(paths.sample)) throw new Error(`${paths.sample} already exists`);
-  const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+  const hash = (text: string) => createHash('sha256').update(text).digest('hex');
   const judged = results.flatMap((result) =>
-    "run" in result
+    'run' in result
       ? result.run.verifications
           .filter(({ entailment }) => entailment !== null)
           .map((verification) => ({
@@ -43,7 +43,7 @@ export function writeAuditSample(
   const unique = [...new Map(judged.map((item) => [item.id, item])).values()].sort((a, b) =>
     a.id < b.id ? -1 : 1,
   );
-  const isAccepted = ({ decision }: Verification) => decision === "accepted";
+  const isAccepted = ({ decision }: Verification) => decision === 'accepted';
   const pick = (accepted: boolean) =>
     unique
       .filter(({ verification }) => isAccepted(verification) === accepted)
@@ -63,12 +63,12 @@ export function writeAuditSample(
     sources: Object.fromEntries(sources.map((source) => [source, facts.get(source) ?? []])),
     supported: null,
   }));
-  const comment = INSTRUCTIONS.replace(/^/gm, "#");
-  writeFileSync(paths.sample, `${comment}\n${stringify(items)}`, { flag: "wx" });
+  const comment = INSTRUCTIONS.replace(/^/gm, '#');
+  writeFileSync(paths.sample, `${comment}\n${stringify(items)}`, { flag: 'wx' });
   const key = Object.fromEntries(
     sample.map(({ id, verification }) => [id, isAccepted(verification)]),
   );
-  writeFileSync(paths.key, JSON.stringify(key, null, 2) + "\n");
+  writeFileSync(paths.key, JSON.stringify(key, null, 2) + '\n');
   return items.length;
 }
 
@@ -76,8 +76,8 @@ export function readAudit(
   paths = { sample: AUDIT_SAMPLE, key: AUDIT_KEY },
 ): AuditSummary | undefined {
   if (!existsSync(paths.sample)) return undefined;
-  const sample = Sample.parse(parse(readFileSync(paths.sample, "utf8")));
-  const key = Key.parse(JSON.parse(readFileSync(paths.key, "utf8")));
+  const sample = Sample.parse(parse(readFileSync(paths.sample, 'utf8')));
+  const key = Key.parse(JSON.parse(readFileSync(paths.key, 'utf8')));
   const labelled = sample.filter(({ supported }) => supported !== null);
   const among = (accepted: boolean): Count => {
     const group = labelled.filter(({ id }) => key[id] === accepted);

@@ -1,19 +1,19 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { parse } from "yaml";
-import { z } from "zod";
-import { Lang, type KnowledgeBase } from "../kb/schema.ts";
-import { listSources } from "../kb/sources.ts";
-import type { LlmProvider } from "../llm/provider.ts";
-import { checkClaims, passes, type Checks } from "../pipeline/verify/index.ts";
-import { EVAL_DATE, SEEDED } from "./paths.ts";
-import type { Count } from "./stats.ts";
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse } from 'yaml';
+import { z } from 'zod';
+import { type KnowledgeBase, Lang } from '../kb/schema.ts';
+import { listSources } from '../kb/sources.ts';
+import type { LlmProvider } from '../llm/provider.ts';
+import { type Checks, checkClaims, passes } from '../pipeline/verify/index.ts';
+import { EVAL_DATE, SEEDED } from './paths.ts';
+import type { Count } from './stats.ts';
 
 const SeededClaim = z.strictObject({
   id: z.string(),
   /** "true", or what is wrong with it. */
   kind: z.string(),
-  slot: z.string().default("letter-body"),
+  slot: z.string().default('letter-body'),
   language: Lang,
   supported: z.boolean(),
   sources: z.array(z.string()),
@@ -23,13 +23,13 @@ export type SeededClaim = z.infer<typeof SeededClaim> & { set: string };
 
 export function loadSeeded(): SeededClaim[] {
   return readdirSync(SEEDED)
-    .filter((file) => file.endsWith(".yaml"))
+    .filter((file) => file.endsWith('.yaml'))
     .sort()
     .flatMap((file) => {
       const claims = z
         .array(SeededClaim)
-        .parse(parse(readFileSync(join(SEEDED, file), "utf8")) ?? []);
-      return claims.map((claim) => ({ ...claim, set: file.replace(/\.yaml$/, "") }));
+        .parse(parse(readFileSync(join(SEEDED, file), 'utf8')) ?? []);
+      return claims.map((claim) => ({ ...claim, set: file.replace(/\.yaml$/, '') }));
     });
 }
 
@@ -117,8 +117,8 @@ export function summarizeSeeded(results: SeededResult[]): SeededSummary {
       const reason = [
         ...(checks?.structural ?? []),
         ...(checks?.numeric ?? []),
-        checks?.entailment?.reason ?? "",
-      ].join("; ");
+        checks?.entailment?.reason ?? '',
+      ].join('; ');
       return { id: claim.id, text: claim.text, supported: claim.supported, reason };
     }),
     unstable: results.filter(wasUnstable).map(({ claim }) => claim.id),

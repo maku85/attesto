@@ -7,6 +7,6 @@
     "enabled": true,
     "rules": { "preset": "recommended", "style": { "noNonNullAssertion": "off" } }
   },
-  "javascript": { "formatter": { "quoteStyle": "double" } },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
 }

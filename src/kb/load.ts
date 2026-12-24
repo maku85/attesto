@@ -1,16 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { LineCounter, parseDocument } from "yaml";
-import { z } from "zod";
-import { KB_FILES, type Issue, type KbSection, type KnowledgeBase } from "./schema.ts";
-import { crossCheck } from "./validate.ts";
+import { readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { LineCounter, parseDocument } from 'yaml';
+import { z } from 'zod';
+import { type Issue, KB_FILES, type KbSection, type KnowledgeBase } from './schema.ts';
+import { crossCheck } from './validate.ts';
 
 export type LoadResult = { ok: true; kb: KnowledgeBase } | { ok: false; issues: Issue[] };
 
 /** Flag first, then ATTESTO_KB, then a directory outside any repository. */
 export function resolveKbDir(flag?: string): string {
-  return flag || process.env.ATTESTO_KB || join(homedir(), ".attesto", "kb");
+  return flag || process.env.ATTESTO_KB || join(homedir(), '.attesto', 'kb');
 }
 
 /** The only way to obtain a knowledge base, so that callers never see an invalid one. */
@@ -23,7 +23,7 @@ export function loadKb(dir: string): LoadResult {
     const raw = readYaml(dir, file, issues);
     if (raw === undefined) continue;
     // Only person.yaml is required: a missing or empty list file means no entries.
-    const parsed = schema.safeParse(section === "person" ? raw : (raw ?? []));
+    const parsed = schema.safeParse(section === 'person' ? raw : (raw ?? []));
     if (parsed.success) sections[section] = parsed.data;
     else {
       for (const issue of parsed.error.issues) {
@@ -43,11 +43,11 @@ export function loadKb(dir: string): LoadResult {
 function readYaml(dir: string, file: string, issues: Issue[]): unknown {
   let source: string;
   try {
-    source = readFileSync(join(dir, file), "utf8");
+    source = readFileSync(join(dir, file), 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     if (file !== KB_FILES.person.file) return null;
-    issues.push({ file, path: "", message: `file not found in ${dir}` });
+    issues.push({ file, path: '', message: `file not found in ${dir}` });
     return undefined;
   }
   const lineCounter = new LineCounter();
@@ -70,14 +70,14 @@ function unknownFiles(dir: string): Issue[] {
   try {
     names = readdirSync(dir);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
     throw error;
   }
   return names
     .filter((name) => /\.ya?ml$/i.test(name) && !known.has(name))
     .map((file) => ({
       file,
-      path: "",
-      message: `unknown file; expected one of ${[...known].join(", ")}`,
+      path: '',
+      message: `unknown file; expected one of ${[...known].join(', ')}`,
     }));
 }

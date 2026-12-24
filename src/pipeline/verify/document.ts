@@ -1,8 +1,8 @@
-import { hashSource, listSources } from "../../kb/sources.ts";
-import type { KnowledgeBase } from "../../kb/schema.ts";
-import type { LlmProvider } from "../../llm/provider.ts";
-import type { Verification, VerifiableDocument } from "../document.ts";
-import { checkClaims, passes } from "./index.ts";
+import type { KnowledgeBase } from '../../kb/schema.ts';
+import { hashSource, listSources } from '../../kb/sources.ts';
+import type { LlmProvider } from '../../llm/provider.ts';
+import type { VerifiableDocument, Verification } from '../document.ts';
+import { checkClaims, passes } from './index.ts';
 
 export type DocumentReport = {
   supported: boolean;
@@ -32,16 +32,18 @@ export async function verifyDocument(
       sourceLanguage: defaultLanguage,
     },
   );
-  const verifications = results.map(({ placed: { claim }, checks }): Verification => ({
-    claimId: claim.id,
-    attempt: 1,
-    text: claim.text,
-    sources: claim.sources,
-    ...checks,
-    decision: passes(checks) ? "accepted" : "dropped",
-  }));
+  const verifications = results.map(
+    ({ placed: { claim }, checks }): Verification => ({
+      claimId: claim.id,
+      attempt: 1,
+      text: claim.text,
+      sources: claim.sources,
+      ...checks,
+      decision: passes(checks) ? 'accepted' : 'dropped',
+    }),
+  );
   return {
-    supported: verifications.every(({ decision }) => decision === "accepted"),
+    supported: verifications.every(({ decision }) => decision === 'accepted'),
     changedSources: changedSources(document.sources, kb, document.asOf),
     verifications,
   };

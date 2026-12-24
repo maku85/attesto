@@ -1,8 +1,8 @@
-import { listEntries, type Entry, type EntryType } from "../kb/entries.ts";
-import type { KnowledgeBase } from "../kb/schema.ts";
-import { compareIds } from "../kb/search.ts";
-import { containsPhrase, tokenize } from "../kb/tokens.ts";
-import type { JobAnalysis } from "./analyze.ts";
+import { type Entry, type EntryType, listEntries } from '../kb/entries.ts';
+import type { KnowledgeBase } from '../kb/schema.ts';
+import { compareIds } from '../kb/search.ts';
+import { containsPhrase, tokenize } from '../kb/tokens.ts';
+import type { JobAnalysis } from './analyze.ts';
 
 const WEIGHT = { must: 2, nice: 1 };
 /** A keyword in the entry's text is weaker evidence than a skill the entry is linked to. */
@@ -12,7 +12,7 @@ const YEARLY_DECAY = 0.05;
 const RECENCY_FLOOR = 0.5;
 
 /** The person is rendered by templates, and statements answer no requirement. */
-const NOT_SCORED: EntryType[] = ["person", "statement"];
+const NOT_SCORED: EntryType[] = ['person', 'statement'];
 
 export type ScoredEntry = {
   id: string;
@@ -73,15 +73,15 @@ export function retrieve(
 export function currentAchievements(kb: KnowledgeBase, matched: Set<string>, limit = 16): string[] {
   const latestEnd =
     kb.experiences
-      .map(({ end }) => end ?? "9999")
+      .map(({ end }) => end ?? '9999')
       .sort()
-      .at(-1) ?? "";
+      .at(-1) ?? '';
   return kb.experiences
-    .filter(({ end }) => (end ?? "9999") === latestEnd)
+    .filter(({ end }) => (end ?? '9999') === latestEnd)
     .flatMap(({ achievements }) => {
       const rest = achievements.filter(({ id }) => !matched.has(id));
       const places = Math.max(0, limit - (achievements.length - rest.length));
-      const newest = (date: string | undefined) => date ?? "9999";
+      const newest = (date: string | undefined) => date ?? '9999';
       return rest
         .sort((a, b) => compareIds(newest(b.date), newest(a.date)) || compareIds(a.id, b.id))
         .slice(0, places)
@@ -95,7 +95,7 @@ function matchingSkills(entries: Entry[], phrases: string[][]): Set<string> {
     phrases.some((phrase) => containsPhrase(name, phrase) || containsPhrase(phrase, name));
   return new Set(
     entries
-      .filter(({ type, names }) => type === "skill" && names.some(matches))
+      .filter(({ type, names }) => type === 'skill' && names.some(matches))
       .map(({ id }) => id),
   );
 }
@@ -114,6 +114,6 @@ function recency(date: string | null | undefined, asOf: string): number {
 }
 
 function toYears(date: string): number {
-  const [year, month] = date.split("-").map(Number);
+  const [year, month] = date.split('-').map(Number);
   return (year ?? 0) + ((month ?? 1) - 1) / 12;
 }

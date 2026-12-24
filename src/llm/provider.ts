@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import type { z } from 'zod';
 
 export type LlmRequest<T> = {
   model: string;
@@ -15,7 +15,7 @@ export interface LlmProvider {
 export class LlmError extends Error {}
 
 export function resolveModel(): string {
-  return process.env.ATTESTO_MODEL || "claude-opus-5-5";
+  return process.env.ATTESTO_MODEL || 'claude-opus-5-5';
 }
 
 /** Separate, so that the judge does not have to be the model that wrote the text. */

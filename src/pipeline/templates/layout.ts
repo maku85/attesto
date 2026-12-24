@@ -5,36 +5,36 @@
 export type Line = {
   text: string;
   /** "claim" was written by the LLM and verified; "kb" is copied; "fixed" is template wording. */
-  origin: "claim" | "kb" | "posting" | "fixed";
+  origin: 'claim' | 'kb' | 'posting' | 'fixed';
   sources: string[];
   claimId?: string;
 };
 
 export type Block =
-  | { kind: "title" | "subtitle" | "heading"; line: Line }
-  | { kind: "entry"; title: Line; meta?: Line }
-  | { kind: "details"; rows: { label: string; line: Line }[] }
+  | { kind: 'title' | 'subtitle' | 'heading'; line: Line }
+  | { kind: 'entry'; title: Line; meta?: Line }
+  | { kind: 'details'; rows: { label: string; line: Line }[] }
   /** "lines" keeps each line on its own, as in an address. */
-  | { kind: "paragraph" | "lines" | "bullets"; lines: Line[] }
-  | { kind: "photo"; line: Line };
+  | { kind: 'paragraph' | 'lines' | 'bullets'; lines: Line[] }
+  | { kind: 'photo'; line: Line };
 
-export const fixed = (text: string): Line => ({ text, origin: "fixed", sources: [] });
+export const fixed = (text: string): Line => ({ text, origin: 'fixed', sources: [] });
 export const fromKb = (text: string, ...sources: string[]): Line => ({
   text,
-  origin: "kb",
+  origin: 'kb',
   sources,
 });
 
 export function linesOf(blocks: Block[]): Line[] {
   return blocks.flatMap((block) => {
     switch (block.kind) {
-      case "entry":
+      case 'entry':
         return block.meta ? [block.title, block.meta] : [block.title];
-      case "details":
+      case 'details':
         return block.rows.map(({ line }) => line);
-      case "paragraph":
-      case "lines":
-      case "bullets":
+      case 'paragraph':
+      case 'lines':
+      case 'bullets':
         return block.lines;
       default:
         return [block.line];

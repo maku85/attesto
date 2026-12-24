@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
-import type { Document, Tone, Verification } from "../pipeline/document.ts";
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type { Document, Tone, Verification } from '../pipeline/document.ts';
 
-type NewRun = Pick<Document, "type" | "language" | "market" | "asOf" | "sources"> & {
+type NewRun = Pick<Document, 'type' | 'language' | 'market' | 'asOf' | 'sources'> & {
   jobAnalysisId: string;
   draftModel: string;
   judgeModel: string;
@@ -11,10 +11,10 @@ type NewRun = Pick<Document, "type" | "language" | "market" | "asOf" | "sources"
 export type RunSummary = {
   id: string;
   createdAt: string;
-  status: "running" | "completed" | "failed";
-  type: Document["type"];
-  language: Document["language"];
-  market: Document["market"];
+  status: 'running' | 'completed' | 'failed';
+  type: Document['type'];
+  language: Document['language'];
+  market: Document['market'];
 };
 export type Run = RunSummary &
   Omit<NewRun, keyof RunSummary> & {
@@ -52,9 +52,9 @@ export function completeRun(
   document: Document,
   verifications: Verification[],
 ): void {
-  db.exec("BEGIN IMMEDIATE");
+  db.exec('BEGIN IMMEDIATE');
   try {
-    const insert = db.prepare("INSERT INTO verifications VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    const insert = db.prepare('INSERT INTO verifications VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
     for (const v of verifications) {
       insert.run(
         document.runId,
@@ -72,9 +72,9 @@ export function completeRun(
       JSON.stringify(document),
       document.runId,
     );
-    db.exec("COMMIT");
+    db.exec('COMMIT');
   } catch (error) {
-    db.exec("ROLLBACK");
+    db.exec('ROLLBACK');
     throw error;
   }
 }
@@ -104,7 +104,7 @@ export function findRunId(db: DatabaseSync, prefix: string): string {
   return match.id;
 }
 
-const SUMMARY = "id, created_at AS createdAt, status, type, language, market";
+const SUMMARY = 'id, created_at AS createdAt, status, type, language, market';
 
 export function listRuns(db: DatabaseSync): RunSummary[] {
   return db
@@ -129,9 +129,9 @@ export function getRun(db: DatabaseSync, id: string): Run | undefined {
     )
     .all(id);
   return {
-    ...parseColumns(row, "sources", "document", "outputHashes"),
+    ...parseColumns(row, 'sources', 'document', 'outputHashes'),
     verifications: verifications.map((verification) =>
-      parseColumns(verification, "sources", "structural", "numeric", "entailment"),
+      parseColumns(verification, 'sources', 'structural', 'numeric', 'entailment'),
     ),
   } as unknown as Run;
 }
@@ -140,7 +140,7 @@ function parseColumns(row: Record<string, unknown>, ...columns: string[]) {
   const parsed = { ...row };
   for (const column of columns) {
     const value = row[column];
-    if (typeof value === "string") parsed[column] = JSON.parse(value);
+    if (typeof value === 'string') parsed[column] = JSON.parse(value);
   }
   return parsed;
 }

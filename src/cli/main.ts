@@ -1,38 +1,38 @@
 #!/usr/bin/env -S node --disable-warning=ExperimentalWarning
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { parseArgs } from "node:util";
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { ENTRY_TYPES } from "../kb/entries.ts";
-import { writeAuditSample } from "../evals/audit.ts";
-import { AUDIT_SAMPLE, EXAMPLE_KB, README, RECORDINGS, RESULTS } from "../evals/paths.ts";
-import { fullReport, summaryTable, updateReadme } from "../evals/report.ts";
-import { runEval } from "../evals/run.ts";
-import { loadKb, resolveKbDir } from "../kb/load.ts";
-import { LANGS, type KnowledgeBase } from "../kb/schema.ts";
-import { getEntry, searchKb } from "../kb/search.ts";
-import { AnthropicProvider } from "../llm/anthropic.ts";
-import { resolveJudgeModel, resolveModel } from "../llm/provider.ts";
-import { ReplayProvider } from "../llm/replay.ts";
-import { createServer } from "../mcp/server.ts";
-import { DOCUMENT_TYPES, MARKETS, TONES, VerifiableDocument } from "../pipeline/document.ts";
-import { requireBrowser } from "../pipeline/pdf.ts";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { z } from 'zod';
+import { writeAuditSample } from '../evals/audit.ts';
+import { AUDIT_SAMPLE, EXAMPLE_KB, README, RECORDINGS, RESULTS } from '../evals/paths.ts';
+import { fullReport, summaryTable, updateReadme } from '../evals/report.ts';
+import { runEval } from '../evals/run.ts';
+import { ENTRY_TYPES } from '../kb/entries.ts';
+import { loadKb, resolveKbDir } from '../kb/load.ts';
+import { type KnowledgeBase, LANGS } from '../kb/schema.ts';
+import { getEntry, searchKb } from '../kb/search.ts';
+import { AnthropicProvider } from '../llm/anthropic.ts';
+import { resolveJudgeModel, resolveModel } from '../llm/provider.ts';
+import { ReplayProvider } from '../llm/replay.ts';
+import { createServer } from '../mcp/server.ts';
+import { DOCUMENT_TYPES, MARKETS, TONES, VerifiableDocument } from '../pipeline/document.ts';
+import { requireBrowser } from '../pipeline/pdf.ts';
 import {
+  type Appearance,
   analyzeAndStore,
   produce,
   renderRun,
   today,
-  type Appearance,
-} from "../pipeline/produce.ts";
-import { TEMPLATES } from "../pipeline/templates/styles.ts";
-import { verifyDocument } from "../pipeline/verify/document.ts";
-import { openDb, resolveDbPath } from "../store/db.ts";
-import { findRunId, getRun, listRuns } from "../store/runs.ts";
-import { z } from "zod";
+} from '../pipeline/produce.ts';
+import { TEMPLATES } from '../pipeline/templates/styles.ts';
+import { verifyDocument } from '../pipeline/verify/document.ts';
+import { openDb, resolveDbPath } from '../store/db.ts';
+import { findRunId, getRun, listRuns } from '../store/runs.ts';
 
 // Resolves to the repository's templates/ from both src/cli and dist/cli.
-const KB_TEMPLATE = join(import.meta.dirname, "..", "..", "templates", "kb");
+const KB_TEMPLATE = join(import.meta.dirname, '..', '..', 'templates', 'kb');
 
 const USAGE = `Usage:
   attesto init [--kb <dir>]
@@ -63,17 +63,17 @@ The model is $ATTESTO_MODEL, else claude-opus-5-5. The judge is $ATTESTO_JUDGE_M
 /** Wrong usage, reported together with the usage text. */
 class UsageError extends Error {}
 
-const kbOption = { kb: { type: "string" } } as const;
+const kbOption = { kb: { type: 'string' } } as const;
 const appearanceOptions = {
-  template: { type: "string", default: "classic" },
-  pdf: { type: "boolean", default: false },
-  photo: { type: "boolean", default: false },
+  template: { type: 'string', default: 'classic' },
+  pdf: { type: 'boolean', default: false },
+  photo: { type: 'boolean', default: false },
 } as const;
 
 /** Looks for the browser at once, so that a missing one is reported before anything is paid for. */
 function readAppearance(values: { template: string; pdf: boolean; photo: boolean }): Appearance {
   return {
-    template: oneOf("--template", values.template, TEMPLATES),
+    template: oneOf('--template', values.template, TEMPLATES),
     photo: values.photo,
     browser: values.pdf ? requireBrowser() : undefined,
   };
@@ -104,12 +104,12 @@ function search(args: string[]): void {
     allowPositionals: true,
     options: {
       ...kbOption,
-      type: { type: "string", multiple: true },
-      skill: { type: "string" },
+      type: { type: 'string', multiple: true },
+      skill: { type: 'string' },
     },
   });
-  const types = values.type?.map((type) => oneOf("--type", type, ENTRY_TYPES));
-  const hits = searchKb(requireKb(values.kb), positionals.join(" "), {
+  const types = values.type?.map((type) => oneOf('--type', type, ENTRY_TYPES));
+  const hits = searchKb(requireKb(values.kb), positionals.join(' '), {
     types,
     skill: values.skill,
   });
@@ -118,7 +118,7 @@ function search(args: string[]): void {
 
 function get(args: string[]): void {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: kbOption });
-  const id = onlyArgument(positionals, "an entry ID");
+  const id = onlyArgument(positionals, 'an entry ID');
   const entry = getEntry(requireKb(values.kb), id);
   if (!entry) throw new Error(`No entry has the ID ${id}`);
   printJson(entry);
@@ -126,7 +126,7 @@ function get(args: string[]): void {
 
 async function analyze(args: string[]): Promise<void> {
   const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
-  const posting = readFileSync(onlyArgument(positionals, "a posting file"), "utf8");
+  const posting = readFileSync(onlyArgument(positionals, 'a posting file'), 'utf8');
   const db = openDb(resolveDbPath());
   try {
     const job = await analyzeAndStore(db, new AnthropicProvider(), posting);
@@ -141,32 +141,32 @@ async function generate(args: string[]): Promise<void> {
     args,
     options: {
       ...kbOption,
-      job: { type: "string" },
-      type: { type: "string" },
-      lang: { type: "string" },
-      market: { type: "string" },
-      out: { type: "string", default: "out" },
-      tone: { type: "string" },
+      job: { type: 'string' },
+      type: { type: 'string' },
+      lang: { type: 'string' },
+      market: { type: 'string' },
+      out: { type: 'string', default: 'out' },
+      tone: { type: 'string' },
       ...appearanceOptions,
-      "no-regenerate": { type: "boolean", default: false },
+      'no-regenerate': { type: 'boolean', default: false },
     },
   });
-  const type = oneOf("--type", values.type, DOCUMENT_TYPES);
-  const language = oneOf("--lang", values.lang, LANGS);
-  const market = oneOf("--market", values.market, MARKETS);
-  const tone = values.tone === undefined ? undefined : oneOf("--tone", values.tone, TONES);
-  if (!values.job) throw new UsageError("Expected --job");
-  if (tone && type === "cv") throw new UsageError("--tone applies to letters");
-  if (values.photo && type === "letter") throw new UsageError("--photo applies to CVs");
+  const type = oneOf('--type', values.type, DOCUMENT_TYPES);
+  const language = oneOf('--lang', values.lang, LANGS);
+  const market = oneOf('--market', values.market, MARKETS);
+  const tone = values.tone === undefined ? undefined : oneOf('--tone', values.tone, TONES);
+  if (!values.job) throw new UsageError('Expected --job');
+  if (tone && type === 'cv') throw new UsageError('--tone applies to letters');
+  if (values.photo && type === 'letter') throw new UsageError('--photo applies to CVs');
   const appearance = readAppearance(values);
-  const posting = readFileSync(values.job, "utf8");
+  const posting = readFileSync(values.job, 'utf8');
   const kb = requireKb(values.kb);
   const provider = new AnthropicProvider();
   const onProgress = (step: string) => console.error(`${step}…`);
 
   const db = openDb(resolveDbPath());
   try {
-    onProgress("Analyzing the posting");
+    onProgress('Analyzing the posting');
     const job = await analyzeAndStore(db, provider, posting);
     const { document, verifications, files } = await produce({
       db,
@@ -180,7 +180,7 @@ async function generate(args: string[]): Promise<void> {
       market,
       tone,
       asOf: today(),
-      regenerate: !values["no-regenerate"],
+      regenerate: !values['no-regenerate'],
       outDir: values.out,
       ...appearance,
       onProgress,
@@ -188,7 +188,7 @@ async function generate(args: string[]): Promise<void> {
     const count = (decision: string) =>
       verifications.filter((verification) => verification.decision === decision).length;
     console.error(
-      `Run ${document.runId}: ${count("accepted")} claims accepted, ${count("dropped")} dropped`,
+      `Run ${document.runId}: ${count('accepted')} claims accepted, ${count('dropped')} dropped`,
     );
     for (const file of files) console.log(file);
   } finally {
@@ -200,9 +200,9 @@ async function render(args: string[]): Promise<void> {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { ...kbOption, ...appearanceOptions, out: { type: "string", default: "out" } },
+    options: { ...kbOption, ...appearanceOptions, out: { type: 'string', default: 'out' } },
   });
-  const prefix = onlyArgument(positionals, "a run ID");
+  const prefix = onlyArgument(positionals, 'a run ID');
   const appearance = readAppearance(values);
   const kb = requireKb(values.kb);
   const db = openDb(resolveDbPath());
@@ -217,8 +217,8 @@ async function render(args: string[]): Promise<void> {
 
 async function verify(args: string[]): Promise<void> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: kbOption });
-  const file = onlyArgument(positionals, "a document file");
-  const parsed = VerifiableDocument.safeParse(JSON.parse(readFileSync(file, "utf8")));
+  const file = onlyArgument(positionals, 'a document file');
+  const parsed = VerifiableDocument.safeParse(JSON.parse(readFileSync(file, 'utf8')));
   if (!parsed.success) {
     throw new Error(`${file} is not an attesto document:\n${z.prettifyError(parsed.error)}`);
   }
@@ -237,25 +237,25 @@ async function evaluate(args: string[]): Promise<void> {
   const { values } = parseArgs({
     args,
     options: {
-      live: { type: "boolean", default: false },
-      only: { type: "string" },
-      repeat: { type: "string", default: "3" },
-      audit: { type: "boolean", default: false },
+      live: { type: 'boolean', default: false },
+      only: { type: 'string' },
+      repeat: { type: 'string', default: '3' },
+      audit: { type: 'boolean', default: false },
     },
   });
   const only =
-    values.only === undefined ? undefined : oneOf("--only", values.only, ["seeded", "postings"]);
+    values.only === undefined ? undefined : oneOf('--only', values.only, ['seeded', 'postings']);
   const repeat = Number(values.repeat);
   if (!Number.isInteger(repeat) || repeat < 1)
-    throw new UsageError("Expected --repeat to be 1 or more");
+    throw new UsageError('Expected --repeat to be 1 or more');
   if (values.audit && existsSync(AUDIT_SAMPLE)) throw new Error(`${AUDIT_SAMPLE} already exists`);
   // Kept apart from the runs about a real person.
-  const db = openDb(join(dirname(resolveDbPath()), "evals.db"));
+  const db = openDb(join(dirname(resolveDbPath()), 'evals.db'));
   try {
     const report = await runEval({
       db,
       provider: new ReplayProvider(RECORDINGS, values.live ? new AnthropicProvider() : undefined),
-      mode: values.live ? "live" : "replay",
+      mode: values.live ? 'live' : 'replay',
       draftModel: resolveModel(),
       judgeModel: resolveJudgeModel(),
       repeat,
@@ -271,7 +271,7 @@ async function evaluate(args: string[]): Promise<void> {
     // A partial run must not replace the published results.
     if (!only) {
       writeFileSync(RESULTS, fullReport(report));
-      writeFileSync(README, updateReadme(readFileSync(README, "utf8"), report));
+      writeFileSync(README, updateReadme(readFileSync(README, 'utf8'), report));
     }
   } finally {
     db.close();
@@ -281,15 +281,15 @@ async function evaluate(args: string[]): Promise<void> {
 function runs(args: string[]): void {
   const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
   const [action, ...rest] = positionals;
-  if (action !== "list" && action !== "show") throw new UsageError("Expected list or show");
-  const id = action === "show" ? onlyArgument(rest, "a run ID") : undefined;
-  if (action === "list" && rest.length > 0) throw new UsageError("list takes no arguments");
+  if (action !== 'list' && action !== 'show') throw new UsageError('Expected list or show');
+  const id = action === 'show' ? onlyArgument(rest, 'a run ID') : undefined;
+  if (action === 'list' && rest.length > 0) throw new UsageError('list takes no arguments');
   const db = openDb(resolveDbPath());
   try {
     if (id === undefined) {
       for (const run of listRuns(db)) {
         console.log(
-          [run.id, run.createdAt, run.status, run.type, run.language, run.market].join("  "),
+          [run.id, run.createdAt, run.status, run.type, run.language, run.market].join('  '),
         );
       }
       return;
@@ -307,7 +307,7 @@ function mcp(args: string[]): void {
   const config = {
     kbDir: resolveKbDir(values.kb),
     dbPath: resolveDbPath(),
-    outDir: process.env.ATTESTO_OUT || join(homedir(), ".attesto", "out"),
+    outDir: process.env.ATTESTO_OUT || join(homedir(), '.attesto', 'out'),
     provider: () => new AnthropicProvider(),
   };
   serveStdio(() => createServer(config), { onerror: (error) => console.error(error.message) });
@@ -320,7 +320,7 @@ function requireKb(flag: string | undefined): KnowledgeBase {
   const lines = result.issues.map(
     ({ file, path, message }) => `${file}${path && ` (${path})`}: ${message}`,
   );
-  throw new Error([...lines, "", `${lines.length} issue(s) in ${dir}`].join("\n"));
+  throw new Error([...lines, '', `${lines.length} issue(s) in ${dir}`].join('\n'));
 }
 
 function oneOf<T extends string>(
@@ -329,7 +329,7 @@ function oneOf<T extends string>(
   allowed: readonly T[],
 ): T {
   const match = allowed.find((candidate) => candidate === value);
-  if (!match) throw new UsageError(`Expected ${name} to be one of ${allowed.join(", ")}`);
+  if (!match) throw new UsageError(`Expected ${name} to be one of ${allowed.join(', ')}`);
   return match;
 }
 
@@ -357,18 +357,18 @@ const COMMANDS: Record<string, (args: string[]) => void | Promise<void>> = {
   mcp,
 };
 
-const [name = "", ...args] = process.argv.slice(2);
+const [name = '', ...args] = process.argv.slice(2);
 try {
-  if (name === "--help" || name === "-h") console.log(USAGE);
+  if (name === '--help' || name === '-h') console.log(USAGE);
   else {
     const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
-    if (!command) throw new UsageError(name ? `Unknown command ${name}` : "Expected a command");
+    if (!command) throw new UsageError(name ? `Unknown command ${name}` : 'Expected a command');
     await command(args);
   }
 } catch (error) {
   const isUsageError =
     error instanceof UsageError ||
-    (error as NodeJS.ErrnoException).code?.startsWith("ERR_PARSE_ARGS") === true;
+    (error as NodeJS.ErrnoException).code?.startsWith('ERR_PARSE_ARGS') === true;
   console.error(error instanceof Error ? error.message : error);
   if (isUsageError) console.error(`\n${USAGE}`);
   process.exitCode = isUsageError ? 2 : 1;

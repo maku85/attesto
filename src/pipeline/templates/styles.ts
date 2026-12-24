@@ -1,4 +1,4 @@
-export const TEMPLATES = ["classic", "modern"] as const;
+export const TEMPLATES = ['classic', 'modern'] as const;
 export type Template = (typeof TEMPLATES)[number];
 
 /** Both share one HTML structure in reading order, so that text extraction gives the same result. */

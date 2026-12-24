@@ -1,16 +1,16 @@
-import type { KnowledgeBase, Lang, Person, Text } from "./schema.ts";
-import { tokenize } from "./tokens.ts";
-import type { z } from "zod";
+import type { z } from 'zod';
+import type { KnowledgeBase, Lang, Person, Text } from './schema.ts';
+import { tokenize } from './tokens.ts';
 
 export const ENTRY_TYPES = [
-  "person",
-  "experience",
-  "achievement",
-  "project",
-  "skill",
-  "education",
-  "certification",
-  "statement",
+  'person',
+  'experience',
+  'achievement',
+  'project',
+  'skill',
+  'education',
+  'certification',
+  'statement',
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
@@ -38,7 +38,7 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
   const entries: Entry[] = [];
 
   const add = (
-    entry: Omit<Entry, "texts" | "names">,
+    entry: Omit<Entry, 'texts' | 'names'>,
     texts: (Text | undefined)[],
     names: Text[] = [],
   ) =>
@@ -49,23 +49,23 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
     });
 
   const person = publicPerson(kb.person);
-  add({ id: person.id, type: "person", title: person.name, skills: [], data: person }, [
+  add({ id: person.id, type: 'person', title: person.name, skills: [], data: person }, [
     person.headline,
     person.location,
   ]);
 
   const owners = [
-    ...kb.experiences.map((owner) => ({ section: "experience" as const, owner })),
-    ...kb.projects.map((owner) => ({ section: "project" as const, owner })),
+    ...kb.experiences.map((owner) => ({ section: 'experience' as const, owner })),
+    ...kb.projects.map((owner) => ({ section: 'project' as const, owner })),
   ];
   for (const { section, owner } of owners) {
     const { achievements, ...data } = owner;
     const achievementIds = achievements.map((achievement) => achievement.id);
-    if (section === "experience") {
+    if (section === 'experience') {
       add(
         {
           id: owner.id,
-          type: "experience",
+          type: 'experience',
           title: `${title(owner.role)}, ${owner.company}`,
           skills: [],
           date: owner.end,
@@ -77,7 +77,7 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
       add(
         {
           id: owner.id,
-          type: "project",
+          type: 'project',
           title: owner.name,
           skills: owner.tech,
           data: { ...data, achievements: achievementIds },
@@ -89,11 +89,11 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
       add(
         {
           id: achievement.id,
-          type: "achievement",
+          type: 'achievement',
           title: title(achievement.statement),
           ownerId: owner.id,
           skills: achievement.skills,
-          date: achievement.date ?? (section === "experience" ? owner.end : undefined),
+          date: achievement.date ?? (section === 'experience' ? owner.end : undefined),
           data: achievement,
         },
         [achievement.statement, ...achievement.metrics.map((metric) => metric.context)],
@@ -105,7 +105,7 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
     add(
       {
         id: skill.id,
-        type: "skill",
+        type: 'skill',
         title: title(skill.name),
         skills: [skill.id],
         date: skill.until,
@@ -119,7 +119,7 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
     add(
       {
         id: education.id,
-        type: "education",
+        type: 'education',
         title: title(education.title),
         skills: [],
         data: education,
@@ -131,7 +131,7 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
     add(
       {
         id: certification.id,
-        type: "certification",
+        type: 'certification',
         title: certification.name,
         skills: [],
         data: certification,
@@ -143,7 +143,7 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
     add(
       {
         id: statement.id,
-        type: "statement",
+        type: 'statement',
         title: title(statement.text),
         skills: [],
         data: statement,
@@ -156,12 +156,12 @@ export function listEntries(kb: KnowledgeBase): Entry[] {
 
 /** Falls back to the default language, which validation guarantees to be present. */
 export function localize(text: Text, lang: Lang, defaultLanguage: Lang): string {
-  return typeof text === "string" ? text : (text[lang] ?? text[defaultLanguage] ?? "");
+  return typeof text === 'string' ? text : (text[lang] ?? text[defaultLanguage] ?? '');
 }
 
 function variants(text: Text | undefined): string[] {
   if (text === undefined) return [];
-  return typeof text === "string" ? [text] : Object.values(text);
+  return typeof text === 'string' ? [text] : Object.values(text);
 }
 
 function evidenceFor(kb: KnowledgeBase, skillId: string): string[] {

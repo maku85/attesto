@@ -1,10 +1,10 @@
-import { z } from "zod";
-import { Lang } from "../kb/schema.ts";
+import { z } from 'zod';
+import { Lang } from '../kb/schema.ts';
 
-export const DOCUMENT_TYPES = ["cv", "letter"] as const;
-export const TONES = ["formal", "warm", "direct"] as const;
+export const DOCUMENT_TYPES = ['cv', 'letter'] as const;
+export const TONES = ['formal', 'warm', 'direct'] as const;
 export type Tone = (typeof TONES)[number];
-export const MARKETS = ["ch-it", "ch-en", "ch-de"] as const;
+export const MARKETS = ['ch-it', 'ch-en', 'ch-de'] as const;
 
 /** One sentence, the entries it is derived from, and the requirements it answers. */
 export const Claim = z.object({
@@ -34,7 +34,7 @@ export const VerifiableDocument = z
       const ids = sections.flatMap(({ claims }) => claims.map(({ id }) => id));
       return new Set(ids).size === ids.length;
     },
-    { error: "claim IDs must be unique" },
+    { error: 'claim IDs must be unique' },
   );
 export type VerifiableDocument = z.infer<typeof VerifiableDocument>;
 
@@ -46,7 +46,7 @@ export type Document = VerifiableDocument & {
 };
 
 export type StructuralProblem =
-  "empty" | "multiple-sentences" | "no-source" | "unknown-source" | "out-of-scope-source";
+  'empty' | 'multiple-sentences' | 'no-source' | 'unknown-source' | 'out-of-scope-source';
 
 export type Verification = {
   claimId: string;
@@ -58,11 +58,11 @@ export type Verification = {
   numeric: string[];
   /** `null` when an earlier check failed, so the judge was not asked. */
   entailment: Entailment | null;
-  decision: "accepted" | "regenerate" | "dropped";
+  decision: 'accepted' | 'regenerate' | 'dropped';
 };
 
 export type Entailment = {
-  verdict: "supported" | "partially" | "unsupported";
+  verdict: 'supported' | 'partially' | 'unsupported';
   reason: string;
   model: string;
 };

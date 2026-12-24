@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { z } from "zod";
-import { LlmError, type LlmProvider, type LlmRequest } from "./provider.ts";
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { z } from 'zod';
+import { LlmError, type LlmProvider, type LlmRequest } from './provider.ts';
 
 type Recording = { key: string } & ({ answer: unknown } | { error: string });
 
@@ -18,8 +18,8 @@ export class ReplayProvider implements LlmProvider {
   constructor(path: string, live?: LlmProvider) {
     this.#path = path;
     this.#live = live;
-    const lines = existsSync(path) ? readFileSync(path, "utf8").split("\n") : [];
-    for (const line of lines.filter((text) => text !== "")) {
+    const lines = existsSync(path) ? readFileSync(path, 'utf8').split('\n') : [];
+    for (const line of lines.filter((text) => text !== '')) {
       const recording = JSON.parse(line) as Recording;
       this.#recorded.set(recording.key, [...(this.#recorded.get(recording.key) ?? []), recording]);
     }
@@ -31,15 +31,15 @@ export class ReplayProvider implements LlmProvider {
     const turn = this.#asked.get(key) ?? 0;
     this.#asked.set(key, turn + 1);
     const recording = this.#recorded.get(key)?.[turn] ?? (await this.#record(key, request));
-    if ("error" in recording) throw new LlmError(recording.error);
+    if ('error' in recording) throw new LlmError(recording.error);
     return request.schema.parse(recording.answer);
   }
 
   async #record<T>(key: string, request: LlmRequest<T>): Promise<Recording> {
     if (!this.#live) {
       throw new Error(
-        "A prompt, schema or example has changed since the answers were recorded, or they never " +
-          "were. Run: attesto eval --live",
+        'A prompt, schema or example has changed since the answers were recorded, or they never ' +
+          'were. Run: attesto eval --live',
       );
     }
     let recording: Recording;
@@ -50,13 +50,13 @@ export class ReplayProvider implements LlmProvider {
       if (!(error instanceof LlmError)) throw error;
       recording = { key, error: error.message };
     }
-    appendFileSync(this.#path, JSON.stringify(recording) + "\n");
+    appendFileSync(this.#path, JSON.stringify(recording) + '\n');
     return recording;
   }
 }
 
 function keyOf<T>({ model, system, prompt, schema }: LlmRequest<T>): string {
-  return createHash("sha256")
+  return createHash('sha256')
     .update(JSON.stringify([model, system, prompt, z.toJSONSchema(schema)]))
-    .digest("hex");
+    .digest('hex');
 }

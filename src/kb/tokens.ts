@@ -1,6 +1,6 @@
 /** Lowercase, accent-free words. Keeps `+` and `#` so that C, C++ and C# stay different. */
 export function tokenize(text: string): string[] {
-  const plain = text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  const plain = text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   return plain.match(/[\p{L}\p{N}]+[+#]*/gu) ?? [];
 }
 

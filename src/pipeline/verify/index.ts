@@ -1,10 +1,10 @@
-import type { Lang } from "../../kb/schema.ts";
-import type { Source } from "../../kb/sources.ts";
-import type { LlmProvider } from "../../llm/provider.ts";
-import type { Claim, Verification } from "../document.ts";
-import { judge } from "./entailment.ts";
-import { checkNumbers } from "./numeric.ts";
-import { checkStructure } from "./structural.ts";
+import type { Lang } from '../../kb/schema.ts';
+import type { Source } from '../../kb/sources.ts';
+import type { LlmProvider } from '../../llm/provider.ts';
+import type { Claim, Verification } from '../document.ts';
+import { judge } from './entailment.ts';
+import { checkNumbers } from './numeric.ts';
+import { checkStructure } from './structural.ts';
 
 const PARALLEL_CLAIMS = 5;
 
@@ -20,7 +20,7 @@ export type VerifyContext = {
   requirements?: Map<string, string>;
 };
 export type PlacedClaim = { slot: string; claim: Claim };
-export type Checks = Pick<Verification, "structural" | "numeric" | "entailment">;
+export type Checks = Pick<Verification, 'structural' | 'numeric' | 'entailment'>;
 
 /** Structure, then numbers, then meaning. The judge is asked only if the first two pass. */
 export async function checkClaim(
@@ -39,7 +39,7 @@ export async function checkClaim(
 }
 
 export function passes({ structural, numeric, entailment }: Checks): boolean {
-  return structural.length === 0 && numeric.length === 0 && entailment?.verdict === "supported";
+  return structural.length === 0 && numeric.length === 0 && entailment?.verdict === 'supported';
 }
 
 /** Keeps the order of the claims. */

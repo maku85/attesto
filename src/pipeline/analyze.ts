@@ -1,34 +1,34 @@
-import { z } from "zod";
-import { asData } from "../llm/prompt.ts";
-import type { LlmProvider } from "../llm/provider.ts";
+import { z } from 'zod';
+import { asData } from '../llm/prompt.ts';
+import type { LlmProvider } from '../llm/provider.ts';
 
 const MAX_POSTING_LENGTH = 50_000;
 
 const Requirement = z.object({
-  text: z.string().describe("The requirement in the language of the posting, one per item"),
-  kind: z.enum(["must", "nice"]),
+  text: z.string().describe('The requirement in the language of the posting, one per item'),
+  kind: z.enum(['must', 'nice']),
   keywords: z
     .array(z.string())
     .min(1)
     .describe(
-      "One to five short search terms. Technology names as commonly written; any other concept " +
-        "both in English and in the language of the posting",
+      'One to five short search terms. Technology names as commonly written; any other concept ' +
+        'both in English and in the language of the posting',
     ),
 });
 
 /** What the LLM extracts. Requirement IDs are assigned afterwards, so that they are predictable. */
 const ExtractedAnalysis = z.object({
-  title: z.string().nullable().describe("The job title, or null if the posting has none"),
+  title: z.string().nullable().describe('The job title, or null if the posting has none'),
   company: z.string().nullable(),
   location: z.string().nullable(),
-  postingLanguage: z.enum(["it", "en", "de", "other"]),
-  seniority: z.enum(["junior", "mid", "senior", "lead", "unspecified"]),
+  postingLanguage: z.enum(['it', 'en', 'de', 'other']),
+  seniority: z.enum(['junior', 'mid', 'senior', 'lead', 'unspecified']),
   requirements: z.array(Requirement).min(1),
   languages: z.array(
     z.object({
-      language: z.string().describe("ISO 639-1 code, such as de"),
-      level: z.enum(["A1", "A2", "B1", "B2", "C1", "C2", "native"]).nullable(),
-      kind: z.enum(["must", "nice"]),
+      language: z.string().describe('ISO 639-1 code, such as de'),
+      level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native']).nullable(),
+      kind: z.enum(['must', 'nice']),
     }),
   ),
 });
@@ -55,7 +55,7 @@ export async function analyzePosting(
   model: string,
   posting: string,
 ): Promise<JobAnalysis> {
-  if (posting.trim() === "") throw new Error("The job posting is empty");
+  if (posting.trim() === '') throw new Error('The job posting is empty');
   if (posting.length > MAX_POSTING_LENGTH) {
     throw new Error(`The job posting is longer than ${MAX_POSTING_LENGTH} characters`);
   }

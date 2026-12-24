@@ -1,10 +1,10 @@
-import { localize } from "../../kb/entries.ts";
-import type { Lang, Text } from "../../kb/schema.ts";
-import { formatDay, formatMonth } from "./dates.ts";
-import { fixed, fromKb, type Block, type Line } from "./layout.ts";
-import { LABELS } from "./labels.ts";
-import { MARKET } from "./markets.ts";
-import type { TemplateInput } from "./index.ts";
+import { localize } from '../../kb/entries.ts';
+import type { Lang, Text } from '../../kb/schema.ts';
+import { formatDay, formatMonth } from './dates.ts';
+import type { TemplateInput } from './index.ts';
+import { LABELS } from './labels.ts';
+import { type Block, fixed, fromKb, type Line } from './layout.ts';
+import { MARKET } from './markets.ts';
 
 export function cvTemplate(input: TemplateInput): Block[] {
   const { document, kb, photo } = input;
@@ -19,34 +19,34 @@ export function cvTemplate(input: TemplateInput): Block[] {
     document.sections
       .filter((section) => section.slot === slot)
       .flatMap((section) => section.claims)
-      .map(({ id, text, sources }) => ({ text, origin: "claim", sources, claimId: id }));
+      .map(({ id, text, sources }) => ({ text, origin: 'claim', sources, claimId: id }));
   const section = (heading: string, content: Block[]) => {
     if (content.length > 0) {
-      blocks.push({ kind: "heading", line: fixed(heading) }, ...content);
+      blocks.push({ kind: 'heading', line: fixed(heading) }, ...content);
     }
   };
   const bullets = (lines: Line[]): Block[] =>
-    lines.length > 0 ? [{ kind: "bullets", lines }] : [];
+    lines.length > 0 ? [{ kind: 'bullets', lines }] : [];
   const period = (start: string | undefined, end: string | null) => {
     const last = end === null ? label.present : formatMonth(end, lang);
     return start ? `${formatMonth(start, lang)} – ${last}` : `${label.until} ${last}`;
   };
 
-  blocks.push({ kind: "title", line: fromKb(person.name, person.id) });
+  blocks.push({ kind: 'title', line: fromKb(person.name, person.id) });
   blocks.push({
-    kind: "subtitle",
+    kind: 'subtitle',
     line: person.headline ? fromKb(text(person.headline), person.id) : fixed(label.cv),
   });
-  if (photo) blocks.push({ kind: "photo", line: fixed(label.photo) });
-  blocks.push({ kind: "details", rows: personalDetails(input) });
+  if (photo) blocks.push({ kind: 'photo', line: fixed(label.photo) });
+  blocks.push({ kind: 'details', rows: personalDetails(input) });
 
-  const summary = claims("summary");
-  section(label.profile, summary.length > 0 ? [{ kind: "paragraph", lines: summary }] : []);
+  const summary = claims('summary');
+  section(label.profile, summary.length > 0 ? [{ kind: 'paragraph', lines: summary }] : []);
   section(
     label.experience,
     newestFirst(kb.experiences).flatMap((experience): Block[] => [
       {
-        kind: "entry",
+        kind: 'entry',
         title: fromKb(`${text(experience.role)}, ${experience.company}`, experience.id),
         meta: fromKb(
           `${period(experience.start, experience.end)} · ${text(experience.location)}`,
@@ -63,7 +63,7 @@ export function cvTemplate(input: TemplateInput): Block[] {
       if (lines.length === 0) return [];
       const meta = project.url ? { meta: fromKb(project.url, project.id) } : {};
       return [
-        { kind: "entry", title: fromKb(project.name, project.id), ...meta },
+        { kind: 'entry', title: fromKb(project.name, project.id), ...meta },
         ...bullets(lines),
       ];
     }),
@@ -71,7 +71,7 @@ export function cvTemplate(input: TemplateInput): Block[] {
   // What the posting asks for, and what the person is best at even if it does not ask.
   const skills = kb.skills.filter(
     ({ id, level, until }) =>
-      selected.has(id) || ((level === "advanced" || level === "expert") && !until),
+      selected.has(id) || ((level === 'advanced' || level === 'expert') && !until),
   );
   const categories = [...new Set(skills.map(({ category }) => text(category)))];
   section(
@@ -82,7 +82,7 @@ export function cvTemplate(input: TemplateInput): Block[] {
         // Without the level, basic and expert knowledge would read the same.
         const names = members
           .map(({ name, level }) => `${text(name)} (${label.levels[level]})`)
-          .join(", ");
+          .join(', ');
         return fromKb(`${category}: ${names}`, ...members.map(({ id }) => id));
       }),
     ),
@@ -90,9 +90,9 @@ export function cvTemplate(input: TemplateInput): Block[] {
   section(
     label.education,
     newestFirst(kb.education).map((education): Block => {
-      const place = education.location ? ` · ${text(education.location)}` : "";
+      const place = education.location ? ` · ${text(education.location)}` : '';
       return {
-        kind: "entry",
+        kind: 'entry',
         title: fromKb(`${text(education.title)}, ${education.institution}`, education.id),
         meta: fromKb(`${period(education.start, education.end)}${place}`, education.id),
       };
@@ -105,7 +105,7 @@ export function cvTemplate(input: TemplateInput): Block[] {
         const expired = expires !== undefined && expires < asOf.slice(0, expires.length);
         const validity = expires
           ? `, ${expired ? label.expired : label.validUntil} ${formatMonth(expires, lang)}`
-          : "";
+          : '';
         return fromKb(`${name}, ${issuer} (${formatMonth(date, lang)}${validity})`, id);
       }),
     ),
@@ -115,7 +115,7 @@ export function cvTemplate(input: TemplateInput): Block[] {
     bullets(
       person.languages.map(({ language, level }) =>
         fromKb(
-          `${languageName(language, lang)}: ${level === "native" ? label.native : level}`,
+          `${languageName(language, lang)}: ${level === 'native' ? label.native : level}`,
           person.id,
         ),
       ),
@@ -123,7 +123,7 @@ export function cvTemplate(input: TemplateInput): Block[] {
   );
   if (person.workCertificatesAvailable) {
     section(label.references, [
-      { kind: "paragraph", lines: [fromKb(label.certificates, person.id)] },
+      { kind: 'paragraph', lines: [fromKb(label.certificates, person.id)] },
     ]);
   }
   return blocks;
@@ -156,11 +156,11 @@ function personalDetails({ document, kb: { person } }: TemplateInput) {
 
 /** Current entries first, then by end and start. */
 function newestFirst<T extends { start?: string; end: string | null }>(entries: T[]): T[] {
-  const key = ({ start, end }: T) => `${end ?? "9999"} ${start ?? ""}`;
+  const key = ({ start, end }: T) => `${end ?? '9999'} ${start ?? ''}`;
   return [...entries].sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0));
 }
 
 function languageName(code: string, lang: Lang): string {
-  const name = new Intl.DisplayNames([lang], { type: "language" }).of(code) ?? code;
+  const name = new Intl.DisplayNames([lang], { type: 'language' }).of(code) ?? code;
   return name.charAt(0).toLocaleUpperCase(lang) + name.slice(1);
 }

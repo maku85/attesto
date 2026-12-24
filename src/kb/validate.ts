@@ -1,12 +1,12 @@
-import { backs, extractQuantities } from "./quantities.ts";
+import { backs, extractQuantities } from './quantities.ts';
 import {
-  KB_FILES,
-  LANGS,
   type Issue,
+  KB_FILES,
   type KbSection,
   type KnowledgeBase,
+  LANGS,
   type Lang,
-} from "./schema.ts";
+} from './schema.ts';
 
 /** Rules that span entries. Assumes every file already matches its schema. */
 export function crossCheck(kb: KnowledgeBase): Issue[] {
@@ -39,8 +39,8 @@ export function crossCheck(kb: KnowledgeBase): Issue[] {
     }
   };
 
-  unique("person", kb.person.id);
-  for (const section of ["experiences", "projects"] as const) {
+  unique('person', kb.person.id);
+  for (const section of ['experiences', 'projects'] as const) {
     for (const owner of kb[section]) {
       unique(section, owner.id);
       for (const achievement of owner.achievements) {
@@ -50,26 +50,26 @@ export function crossCheck(kb: KnowledgeBase): Issue[] {
     }
   }
   for (const experience of kb.experiences) {
-    ordered("experiences", experience.id, experience.start, experience.end);
+    ordered('experiences', experience.id, experience.start, experience.end);
   }
-  for (const project of kb.projects) knownSkills("projects", project.id, project.tech);
+  for (const project of kb.projects) knownSkills('projects', project.id, project.tech);
   for (const skill of kb.skills) {
-    unique("skills", skill.id);
-    ordered("skills", skill.id, skill.since, skill.until);
+    unique('skills', skill.id);
+    ordered('skills', skill.id, skill.since, skill.until);
   }
   for (const education of kb.education) {
-    unique("education", education.id);
-    ordered("education", education.id, education.start, education.end);
+    unique('education', education.id);
+    ordered('education', education.id, education.start, education.end);
   }
   for (const certification of kb.certifications) {
-    unique("certifications", certification.id);
-    ordered("certifications", certification.id, certification.date, certification.expires);
+    unique('certifications', certification.id);
+    ordered('certifications', certification.id, certification.date, certification.expires);
   }
-  for (const statement of kb.statements) unique("statements", statement.id);
+  for (const statement of kb.statements) unique('statements', statement.id);
 
   const { defaultLanguage } = kb.person;
   for (const section of Object.keys(KB_FILES) as KbSection[]) {
-    for (const { path, map } of translationMaps(kb[section], "")) {
+    for (const { path, map } of translationMaps(kb[section], '')) {
       const original = map[defaultLanguage];
       if (!original) {
         report(section, path, `missing the default language "${defaultLanguage}"`);
@@ -106,7 +106,7 @@ function* translationMaps(
   value: unknown,
   path: string,
 ): Generator<{ path: string; map: Partial<Record<Lang, string>> }> {
-  if (typeof value !== "object" || value === null) return;
+  if (typeof value !== 'object' || value === null) return;
   const entries = Object.entries(value);
   const isMap =
     !Array.isArray(value) &&

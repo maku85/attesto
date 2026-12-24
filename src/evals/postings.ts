@@ -1,28 +1,28 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { basename, join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
-import { Lang, type KnowledgeBase } from "../kb/schema.ts";
-import { listSources } from "../kb/sources.ts";
-import { LlmError, type LlmProvider } from "../llm/provider.ts";
-import { analyzePosting, type JobAnalysis } from "../pipeline/analyze.ts";
-import { DOCUMENT_TYPES, type Document, type Verification } from "../pipeline/document.ts";
-import { retrieve } from "../pipeline/retrieve.ts";
-import { generateDocument, type RunResult } from "../pipeline/run.ts";
-import { checkNumbers } from "../pipeline/verify/numeric.ts";
-import { saveJobAnalysis } from "../store/jobs.ts";
-import { EVAL_DATE, POSTINGS } from "./paths.ts";
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import { type KnowledgeBase, Lang } from '../kb/schema.ts';
+import { listSources } from '../kb/sources.ts';
+import { LlmError, type LlmProvider } from '../llm/provider.ts';
+import { analyzePosting, type JobAnalysis } from '../pipeline/analyze.ts';
+import { DOCUMENT_TYPES, type Document, type Verification } from '../pipeline/document.ts';
+import { retrieve } from '../pipeline/retrieve.ts';
+import { generateDocument, type RunResult } from '../pipeline/run.ts';
+import { checkNumbers } from '../pipeline/verify/numeric.ts';
+import { saveJobAnalysis } from '../store/jobs.ts';
+import { EVAL_DATE, POSTINGS } from './paths.ts';
 
 export type Posting = { id: string; language: Lang; text: string };
 
 /** The language is the first part of the file name. */
 export function loadPostings(): Posting[] {
   return readdirSync(POSTINGS)
-    .filter((file) => file.endsWith(".txt"))
+    .filter((file) => file.endsWith('.txt'))
     .sort()
     .map((file) => ({
-      id: basename(file, ".txt"),
-      language: Lang.parse(file.split("-")[0]),
-      text: readFileSync(join(POSTINGS, file), "utf8"),
+      id: basename(file, '.txt'),
+      language: Lang.parse(file.split('-')[0]),
+      text: readFileSync(join(POSTINGS, file), 'utf8'),
     }));
 }
 
@@ -39,8 +39,9 @@ export type DocumentMetrics = {
   /** Numbers in the final text that its sources do not state. Anything but 0 is a bug. */
   numericViolations: number;
 };
-export type PostingResult = { id: string; type: Document["type"] } & (
-  { metrics: DocumentMetrics; run: RunResult } | { error: string }
+export type PostingResult = { id: string; type: Document['type'] } & (
+  | { metrics: DocumentMetrics; run: RunResult }
+  | { error: string }
 );
 
 export type PostingsRequest = {
@@ -82,7 +83,7 @@ export async function runPostings(
     } catch (error) {
       // One refused posting must not cost the results of the others. A lost connection is different.
       if (!(error instanceof LlmError)) throw error;
-      results.push({ id, type: "cv", error: error.message });
+      results.push({ id, type: 'cv', error: error.message });
     }
   }
   return results;
@@ -100,7 +101,7 @@ export function measure(
   // The drafter says what a claim addresses; that counts only if a cited entry speaks to it.
   const addressed = new Set(
     claims.flatMap(({ sources, addresses }) => {
-      const spokenTo = sources.flatMap((id) => matched.get(id.replace(/^drv-/, "")) ?? []);
+      const spokenTo = sources.flatMap((id) => matched.get(id.replace(/^drv-/, '')) ?? []);
       return addresses.filter((requirement) => spokenTo.includes(requirement));
     }),
   );
@@ -114,7 +115,7 @@ export function measure(
     drafted: first.length,
     accepted: claims.length,
     acceptedAfterRewrite: verifications.filter(
-      ({ attempt, decision }) => attempt === 2 && decision === "accepted",
+      ({ attempt, decision }) => attempt === 2 && decision === 'accepted',
     ).length,
     failed: countFailures(first),
     numericViolations: claims.flatMap(({ text, sources: ids }) =>
@@ -128,10 +129,10 @@ export function measure(
   };
 }
 
-function countFailures(verifications: Verification[]): DocumentMetrics["failed"] {
+function countFailures(verifications: Verification[]): DocumentMetrics['failed'] {
   const failed = { structural: 0, numeric: 0, entailment: 0 };
   for (const { structural, numeric, decision } of verifications) {
-    if (decision === "accepted") continue;
+    if (decision === 'accepted') continue;
     if (structural.length > 0) failed.structural += 1;
     else if (numeric.length > 0) failed.numeric += 1;
     else failed.entailment += 1;
@@ -140,7 +141,7 @@ function countFailures(verifications: Verification[]): DocumentMetrics["failed"]
 }
 
 export function totalMetrics(results: PostingResult[]): DocumentMetrics {
-  const all = results.flatMap((result) => ("metrics" in result ? [result.metrics] : []));
+  const all = results.flatMap((result) => ('metrics' in result ? [result.metrics] : []));
   const sum = (pick: (metrics: DocumentMetrics) => number) =>
     all.reduce((total, metrics) => total + pick(metrics), 0);
   return {

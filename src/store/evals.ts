@@ -1,9 +1,9 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from 'node:sqlite';
 
 export type StoredEval = {
   id: string;
   date: string;
-  mode: "replay" | "live";
+  mode: 'replay' | 'live';
   draftModel: string;
   judgeModel: string;
   seeded: unknown;
@@ -11,9 +11,9 @@ export type StoredEval = {
 };
 
 export function storeEval(db: DatabaseSync, run: StoredEval): void {
-  db.exec("BEGIN IMMEDIATE");
+  db.exec('BEGIN IMMEDIATE');
   try {
-    db.prepare("INSERT INTO eval_runs VALUES (?, ?, ?, ?, ?, ?)").run(
+    db.prepare('INSERT INTO eval_runs VALUES (?, ?, ?, ?, ?, ?)').run(
       run.id,
       run.date,
       run.mode,
@@ -21,11 +21,11 @@ export function storeEval(db: DatabaseSync, run: StoredEval): void {
       run.judgeModel,
       JSON.stringify({ seeded: run.seeded }),
     );
-    const insert = db.prepare("INSERT INTO eval_results VALUES (?, ?, ?)");
+    const insert = db.prepare('INSERT INTO eval_results VALUES (?, ?, ?)');
     for (const { id, metrics } of run.cases) insert.run(run.id, id, JSON.stringify(metrics));
-    db.exec("COMMIT");
+    db.exec('COMMIT');
   } catch (error) {
-    db.exec("ROLLBACK");
+    db.exec('ROLLBACK');
     throw error;
   }
 }

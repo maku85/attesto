@@ -1,6 +1,6 @@
-import { backs, extractQuantities, type Quantity } from "../../kb/quantities.ts";
-import type { Lang } from "../../kb/schema.ts";
-import type { Source } from "../../kb/sources.ts";
+import { backs, extractQuantities, type Quantity } from '../../kb/quantities.ts';
+import type { Lang } from '../../kb/schema.ts';
+import type { Source } from '../../kb/sources.ts';
 
 /** Returns the numbers in the claim that no cited source states. */
 export function checkNumbers(
@@ -24,8 +24,8 @@ export function checkNumbers(
  */
 function isSmallCountInWords({ kind, raw }: Quantity, text: string): boolean {
   return (
-    kind === "count" &&
-    (raw === "2" || raw === "3") &&
+    kind === 'count' &&
+    (raw === '2' || raw === '3') &&
     !new RegExp(`(?<!\\d)${raw}(?!\\d)`).test(text)
   );
 }

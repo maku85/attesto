@@ -1,4 +1,4 @@
-import type { KnowledgeBase } from "./schema.ts";
+import type { KnowledgeBase } from './schema.ts';
 
 /** Facts that follow from dates. They are citable, so that "8 years of experience" has a source. */
 export type DerivedFact = { id: string; ownerId?: string; months: number; subject: string };
@@ -7,7 +7,7 @@ export type DerivedFact = { id: string; ownerId?: string; months: number; subjec
 export function deriveFacts(
   kb: KnowledgeBase,
   asOf: string,
-  name: (skill: KnowledgeBase["skills"][number]) => string,
+  name: (skill: KnowledgeBase['skills'][number]) => string,
 ): DerivedFact[] {
   const now = toMonth(asOf, 1);
   const facts: DerivedFact[] = [];
@@ -31,9 +31,9 @@ export function deriveFacts(
     });
   }
   add({
-    id: "drv-total-experience",
+    id: 'drv-total-experience',
     months: union(periods),
-    subject: "Total professional experience, with overlapping roles counted once",
+    subject: 'Total professional experience, with overlapping roles counted once',
   });
   for (const skill of kb.skills) {
     if (!skill.since || skill.until === undefined) continue;
@@ -49,7 +49,7 @@ export function deriveFacts(
 
 /** Months since year 0. `missing` stands in for an unknown month. */
 function toMonth(date: string, missing: number): number {
-  const [year, month] = date.split("-").map(Number);
+  const [year, month] = date.split('-').map(Number);
   return (year ?? 0) * 12 + (month ?? missing) - 1;
 }
 

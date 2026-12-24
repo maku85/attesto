@@ -1,13 +1,13 @@
-import { z } from "zod";
-import type { Lang } from "../../kb/schema.ts";
-import type { Source } from "../../kb/sources.ts";
-import { LlmError, type LlmProvider } from "../../llm/provider.ts";
-import { asData } from "../../llm/prompt.ts";
-import type { Entailment } from "../document.ts";
+import { z } from 'zod';
+import type { Lang } from '../../kb/schema.ts';
+import type { Source } from '../../kb/sources.ts';
+import { asData } from '../../llm/prompt.ts';
+import { LlmError, type LlmProvider } from '../../llm/provider.ts';
+import type { Entailment } from '../document.ts';
 
 const Judgement = z.object({
-  reason: z.string().describe("One sentence naming what is or is not supported"),
-  verdict: z.enum(["supported", "partially", "unsupported"]),
+  reason: z.string().describe('One sentence naming what is or is not supported'),
+  verdict: z.enum(['supported', 'partially', 'unsupported']),
 });
 
 const SYSTEM = `You check whether a sentence from a job application is supported by its sources.
@@ -55,13 +55,13 @@ export async function judge(
 ): Promise<Entailment> {
   const context =
     asked.length > 0
-      ? `<asked>\n${asData(asked.map((text) => `- ${text}`).join("\n"))}\n</asked>\n\n`
-      : "";
+      ? `<asked>\n${asData(asked.map((text) => `- ${text}`).join('\n'))}\n</asked>\n\n`
+      : '';
   try {
     const judgement = await provider.generate({
       model,
       system: SYSTEM,
-      prompt: `<sources>\n${asData(cited.map(describe).join("\n\n"))}\n</sources>
+      prompt: `<sources>\n${asData(cited.map(describe).join('\n\n'))}\n</sources>
 
 ${context}<sentence language="${language}">
 ${asData(text)}
@@ -72,10 +72,10 @@ ${asData(text)}
   } catch (error) {
     // A refused or unreadable judgement must never let a claim through.
     if (!(error instanceof LlmError)) throw error;
-    return { verdict: "unsupported", reason: `No judgement: ${error.message}`, model };
+    return { verdict: 'unsupported', reason: `No judgement: ${error.message}`, model };
   }
 }
 
 export function describe({ id, facts }: Source): string {
-  return `[${id}]\n${facts.map((fact) => `- ${fact}`).join("\n")}`;
+  return `[${id}]\n${facts.map((fact) => `- ${fact}`).join('\n')}`;
 }
