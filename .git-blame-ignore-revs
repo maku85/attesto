@@ -1,0 +1,5 @@
+# Formatting-only commits, skipped by `git blame` (GitHub reads this file too).
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: single quotes and Biome formatting
+7ef55f6aa9c2e998312a7ff6ad7510d23a460297
