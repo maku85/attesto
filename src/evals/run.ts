@@ -15,6 +15,8 @@ export type EvalRequest = {
   mode: 'replay' | 'live';
   draftModel: string;
   judgeModel: string;
+  /** How the models were reached, when not through the API directly. */
+  via?: string;
   repeat: number;
   /** Leave out to run everything. */
   only?: 'seeded' | 'postings';
@@ -23,7 +25,8 @@ export type EvalRequest = {
 };
 
 export async function runEval(request: EvalRequest): Promise<EvalReport> {
-  const { db, provider, mode, draftModel, judgeModel, repeat, only, date, onProgress } = request;
+  const { db, provider, mode, draftModel, judgeModel, via, repeat, only, date, onProgress } =
+    request;
   const loaded = loadKb(EXAMPLE_KB);
   if (!loaded.ok) throw new Error('The example knowledge base is not valid');
   const { kb } = loaded;
@@ -44,5 +47,5 @@ export async function runEval(request: EvalRequest): Promise<EvalReport> {
     metrics: 'metrics' in result ? result.metrics : { error: result.error },
   }));
   storeEval(db, { id: randomUUID(), date, mode, draftModel, judgeModel, seeded, cases });
-  return { date, draftModel, judgeModel, repeat, seeded, postings, audit: readAudit() };
+  return { date, draftModel, judgeModel, via, repeat, seeded, postings, audit: readAudit() };
 }

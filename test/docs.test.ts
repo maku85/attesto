@@ -23,6 +23,8 @@ it('README names every MCP tool and every environment variable', () => {
     'src/kb/load.ts',
     'src/store/db.ts',
     'src/llm/provider.ts',
+    'src/llm/create.ts',
+    'src/llm/claude-code.ts',
     'src/pipeline/pdf.ts',
   ];
   const variables = sources.flatMap((path) => read(path).match(/ATTESTO_[A-Z_]+/g) ?? []);
