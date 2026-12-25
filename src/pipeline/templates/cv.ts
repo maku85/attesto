@@ -29,7 +29,8 @@ export function cvTemplate(input: TemplateInput): Block[] {
     lines.length > 0 ? [{ kind: 'bullets', lines }] : [];
   const period = (start: string | undefined, end: string | null) => {
     const last = end === null ? label.present : formatMonth(end, lang);
-    return start ? `${formatMonth(start, lang)} – ${last}` : `${label.until} ${last}`;
+    // Only education can lack a start: a lone year is when the title was obtained.
+    return start ? `${formatMonth(start, lang)} – ${last}` : last;
   };
 
   blocks.push({ kind: 'title', line: fromKb(person.name, person.id) });

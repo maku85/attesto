@@ -180,6 +180,15 @@ describe('CV', () => {
     for (const text of texts) expect(markdown({ language })).toContain(text);
   });
 
+  it('shows a title without a start date as the year it was obtained', () => {
+    const kb = exampleKb();
+    for (const education of kb.education) delete education.start;
+    const year = kb.education[0]?.end;
+    const output = markdown({}, { kb });
+    expect(output).toContain(`\n${year} · Milan`);
+    expect(output).not.toContain(`until ${year}`);
+  });
+
   it('leaves room for a photo only when asked', () => {
     expect(html()).not.toContain('class="photo"');
     expect(html({}, { photo: true })).toContain('<div class="photo">Photo</div>');

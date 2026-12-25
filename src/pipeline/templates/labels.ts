@@ -22,7 +22,6 @@ export type Labels = {
   references: string;
   certificates: string;
   present: string;
-  until: string;
   validUntil: string;
   expired: string;
   subject: (title: string | null) => string;
@@ -55,7 +54,6 @@ export const LABELS: Record<Lang, Labels> = {
     references: 'Certificati di lavoro',
     certificates: 'I certificati di lavoro sono disponibili su richiesta.',
     present: 'oggi',
-    until: 'fino a',
     validUntil: 'valida fino a',
     expired: 'scaduta',
     subject: (title) => (title ? `Candidatura: ${title}` : 'Candidatura'),
@@ -92,7 +90,6 @@ export const LABELS: Record<Lang, Labels> = {
     references: 'Work certificates',
     certificates: 'Work certificates are available on request.',
     present: 'present',
-    until: 'until',
     validUntil: 'valid until',
     expired: 'expired',
     subject: (title) => (title ? `Application: ${title}` : 'Application'),
@@ -130,7 +127,6 @@ export const LABELS: Record<Lang, Labels> = {
     references: 'Arbeitszeugnisse',
     certificates: 'Arbeitszeugnisse sind auf Anfrage erhältlich.',
     present: 'heute',
-    until: 'bis',
     validUntil: 'gültig bis',
     expired: 'abgelaufen',
     subject: (title) => (title ? `Bewerbung: ${title}` : 'Bewerbung'),
