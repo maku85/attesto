@@ -189,6 +189,18 @@ describe('CV', () => {
     expect(output).not.toContain(`until ${year}`);
   });
 
+  it.each([
+    [null, 'until present'],
+    ['2028', 'until 2028'],
+  ])('does not show a title without a start date as obtained when it ends in %s', (end, text) => {
+    const kb = exampleKb();
+    for (const education of kb.education) {
+      delete education.start;
+      education.end = end;
+    }
+    expect(markdown({}, { kb })).toContain(`\n${text} · Milan`);
+  });
+
   it('leaves room for a photo only when asked', () => {
     expect(html()).not.toContain('class="photo"');
     expect(html({}, { photo: true })).toContain('<div class="photo">Photo</div>');
