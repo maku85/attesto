@@ -42,18 +42,29 @@ export class ClaudeCodeProvider implements LlmProvider {
     let result: {
       is_error?: boolean;
       subtype?: string;
+      stop_reason?: string | null;
       result?: string;
       structured_output?: unknown;
     };
     try {
       result = JSON.parse(stdout);
     } catch {
-      throw new LlmError(
+      throw new Error(
         `Claude Code exited with ${code}: ${(stderr || stdout).trim().slice(0, 500)}`,
       );
     }
-    if (result.is_error || code !== 0) {
+    // Only what the model itself did is an LlmError: callers record it or drop the claim. A missing
+    // login or a usage limit must stop the run instead.
+    if (
+      result.stop_reason === 'refusal' ||
+      result.subtype === 'error_max_structured_output_retries'
+    ) {
       throw new LlmError(
+        `${model} gave no usable answer (${result.stop_reason === 'refusal' ? 'refusal' : result.subtype})`,
+      );
+    }
+    if (result.is_error || code !== 0) {
+      throw new Error(
         `Claude Code failed (${result.subtype ?? code}): ${result.result ?? ''}`.trim(),
       );
     }
@@ -83,11 +94,11 @@ function runClaude(bin: string): Run {
         stderr += chunk;
       });
       child.on('error', (error) =>
-        reject(
-          new LlmError(`Cannot start Claude Code (${bin}): ${error.message}`, { cause: error }),
-        ),
+        reject(new Error(`Cannot start Claude Code (${bin}): ${error.message}`, { cause: error })),
       );
       child.on('close', (code) => resolve({ code, stdout, stderr }));
+      // It may exit before reading the prompt; its exit code and output say why.
+      child.stdin.on('error', () => {});
       child.stdin.end(input);
     });
 }

@@ -5,6 +5,8 @@ import { afterEach, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ClaudeCodeProvider, type Run } from '../src/llm/claude-code.ts';
 import { createProvider } from '../src/llm/create.ts';
+import { LlmError } from '../src/llm/provider.ts';
+import { ReplayProvider } from '../src/llm/replay.ts';
 
 const request = {
   model: 'claude-opus-5-5',
@@ -55,6 +57,36 @@ it.each([
   await expect(generate(result, code)).rejects.toThrow(error);
 });
 
+it.each([
+  ['a refusal', { subtype: 'success', is_error: true, stop_reason: 'refusal' }, true],
+  [
+    'an answer that never fits the schema',
+    { subtype: 'error_max_structured_output_retries', is_error: true },
+    true,
+  ],
+  [
+    'a missing login',
+    { subtype: 'success', is_error: true, result: 'Not logged in · Please run /login' },
+    false,
+  ],
+])('tells what the model did from what stopped Claude Code: %s', async (_, result, byModel) => {
+  const error = await generate(result, 1).catch((reason: unknown) => reason);
+  expect(error).toBeInstanceOf(Error);
+  expect(error instanceof LlmError).toBe(byModel);
+});
+
+it('does not record a missing login as an answer', async () => {
+  dir = mkdtempSync(join(tmpdir(), 'attesto-claude-'));
+  const path = join(dir, 'recordings.jsonl');
+  const ask = (result: object) => {
+    const run: Run = () => Promise.resolve({ code: 0, stdout: JSON.stringify(result), stderr: '' });
+    return new ReplayProvider(path, new ClaudeCodeProvider(run)).generate(request);
+  };
+  await expect(ask({ is_error: true, result: 'Not logged in' })).rejects.toThrow(/Not logged in/);
+  const answer = { kind: 'a', items: ['x'] };
+  expect(await ask(success(answer))).toEqual(answer);
+});
+
 it('rejects output that is not JSON', async () => {
   const run: Run = () => Promise.resolve({ code: 1, stdout: '', stderr: 'Not logged in' });
   await expect(new ClaudeCodeProvider(run).generate(request)).rejects.toThrow(/Not logged in/);
@@ -86,6 +118,17 @@ process.stdin.on('end', () => {
     kind: 'b',
     items: ['prompt'],
   });
+});
+
+it('reports a binary that exits without reading the prompt', async () => {
+  dir = mkdtempSync(join(tmpdir(), 'attesto-claude-'));
+  const bin = join(dir, 'claude');
+  writeFileSync(bin, '#!/bin/sh\nexec 0<&-\necho "Not logged in" >&2\nsleep 0.2\nexit 1\n');
+  chmodSync(bin, 0o755);
+  process.env.ATTESTO_CLAUDE_BIN = bin;
+  await expect(
+    new ClaudeCodeProvider().generate({ ...request, prompt: 'x'.repeat(1_000_000) }),
+  ).rejects.toThrow(/Not logged in/);
 });
 
 it('reports a binary that cannot be started', async () => {
