@@ -8,6 +8,7 @@ export type EvalReport = {
   date: string;
   draftModel: string;
   judgeModel: string;
+  via?: string;
   repeat: number;
   seeded: SeededSummary;
   postings: PostingResult[];
@@ -58,13 +59,13 @@ export function summaryTable({ seeded, postings, audit }: EvalReport): string {
 }
 
 export function fullReport(report: EvalReport): string {
-  const { date, draftModel, judgeModel, repeat, seeded, postings } = report;
+  const { date, draftModel, judgeModel, via, repeat, seeded, postings } = report;
   const total = totalMetrics(postings);
   const failures = postings.filter((result) => 'error' in result);
   return (
     [
       '# Evaluation results',
-      `Computed on ${date} from recorded answers. Drafter: ${draftModel}. Judge: ${judgeModel}. Seeded claims verified ${repeat} times; ` +
+      `Computed on ${date} from recorded answers. Drafter: ${draftModel}. Judge: ${judgeModel}.${via ? ` Both reached through ${via}.` : ''} Seeded claims verified ${repeat} times; ` +
         'a claim that was wrong once counts as wrong.',
       '## Summary',
       summaryTable(report),

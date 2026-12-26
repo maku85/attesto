@@ -123,6 +123,23 @@ Start your own knowledge base in `~/.attesto/kb`, outside any repository, with `
 | `ATTESTO_MODEL`       | Model that analyzes, drafts and rewrites | `claude-opus-5-5`       |
 | `ATTESTO_JUDGE_MODEL` | Model that judges                        | the model above         |
 | `ATTESTO_BROWSER`     | Browser that prints PDFs                 | found by itself         |
+| `ATTESTO_PROVIDER`    | `anthropic` (API key) or `claude-code`   | `anthropic`             |
+| `ATTESTO_CLAUDE_BIN`  | Claude Code binary for `claude-code`     | `claude`                |
+
+### Without an API key: through Claude Code
+
+With `ATTESTO_PROVIDER=claude-code`, every request goes through Claude Code in print mode (`claude -p`)
+and counts against your Claude subscription instead of an API key. Log in to Claude Code first, then:
+
+```sh
+ATTESTO_PROVIDER=claude-code pnpm attesto generate --job posting.txt \
+  --type cv --lang en --market ch-en
+```
+
+Each request is sent with the same model, effort and JSON schema as through the API, with no tools, no
+settings or CLAUDE.md files and no saved session. It is slower, because every request starts Claude Code,
+and it is subject to the usage limits of your plan. `attesto eval` keeps these answers in
+`evals/recordings.claude-code.jsonl`, apart from those of the API, and its report names the provider.
 
 ## Using it from an MCP client
 
@@ -166,6 +183,8 @@ Most labels were written together with the judge's prompt and flatter it.
 
 - No telemetry, and no network access except the Anthropic API. With `--pdf` a browser is started with a
   temporary profile and background networking switched off; the page itself cannot make requests.
+- With `ATTESTO_PROVIDER=claude-code` the same data goes through Claude Code instead, under its own
+  settings for telemetry and data use.
 - Sent to the API: the posting, the entries that match it with the jobs and projects they belong to,
   achievements of the current role (for CVs),
   durations derived from dates, your statements (for letters), and the claims. Never sent: the fields

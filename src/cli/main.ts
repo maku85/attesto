@@ -13,7 +13,7 @@ import { ENTRY_TYPES } from '../kb/entries.ts';
 import { loadKb, resolveKbDir } from '../kb/load.ts';
 import { type KnowledgeBase, LANGS } from '../kb/schema.ts';
 import { getEntry, searchKb } from '../kb/search.ts';
-import { AnthropicProvider } from '../llm/anthropic.ts';
+import { createProvider, resolveProviderName } from '../llm/create.ts';
 import { resolveJudgeModel, resolveModel } from '../llm/provider.ts';
 import { ReplayProvider } from '../llm/replay.ts';
 import { createServer } from '../mcp/server.ts';
@@ -129,7 +129,7 @@ async function analyze(args: string[]): Promise<void> {
   const posting = readFileSync(onlyArgument(positionals, 'a posting file'), 'utf8');
   const db = openDb(resolveDbPath());
   try {
-    const job = await analyzeAndStore(db, new AnthropicProvider(), posting);
+    const job = await analyzeAndStore(db, createProvider(), posting);
     printJson({ jobAnalysisId: job.id, analysis: job.analysis });
   } finally {
     db.close();
@@ -161,7 +161,7 @@ async function generate(args: string[]): Promise<void> {
   const appearance = readAppearance(values);
   const posting = readFileSync(values.job, 'utf8');
   const kb = requireKb(values.kb);
-  const provider = new AnthropicProvider();
+  const provider = createProvider();
   const onProgress = (step: string) => console.error(`${step}…`);
 
   const db = openDb(resolveDbPath());
@@ -223,12 +223,7 @@ async function verify(args: string[]): Promise<void> {
     throw new Error(`${file} is not an attesto document:\n${z.prettifyError(parsed.error)}`);
   }
   const kb = requireKb(values.kb);
-  const report = await verifyDocument(
-    parsed.data,
-    kb,
-    new AnthropicProvider(),
-    resolveJudgeModel(),
-  );
+  const report = await verifyDocument(parsed.data, kb, createProvider(), resolveJudgeModel());
   printJson(report);
   if (!report.supported) process.exitCode = 1;
 }
@@ -249,15 +244,19 @@ async function evaluate(args: string[]): Promise<void> {
   if (!Number.isInteger(repeat) || repeat < 1)
     throw new UsageError('Expected --repeat to be 1 or more');
   if (values.audit && existsSync(AUDIT_SAMPLE)) throw new Error(`${AUDIT_SAMPLE} already exists`);
+  // Answers through Claude Code are recorded apart, so that a report never mixes the two providers.
+  const via = resolveProviderName() === 'claude-code' ? 'Claude Code' : undefined;
+  const recordings = via ? RECORDINGS.replace(/\.jsonl$/, '.claude-code.jsonl') : RECORDINGS;
   // Kept apart from the runs about a real person.
   const db = openDb(join(dirname(resolveDbPath()), 'evals.db'));
   try {
     const report = await runEval({
       db,
-      provider: new ReplayProvider(RECORDINGS, values.live ? new AnthropicProvider() : undefined),
+      provider: new ReplayProvider(recordings, values.live ? createProvider() : undefined),
       mode: values.live ? 'live' : 'replay',
       draftModel: resolveModel(),
       judgeModel: resolveJudgeModel(),
+      via,
       repeat,
       only,
       date: today(),
@@ -308,7 +307,7 @@ function mcp(args: string[]): void {
     kbDir: resolveKbDir(values.kb),
     dbPath: resolveDbPath(),
     outDir: process.env.ATTESTO_OUT || join(homedir(), '.attesto', 'out'),
-    provider: () => new AnthropicProvider(),
+    provider: () => createProvider(),
   };
   serveStdio(() => createServer(config), { onerror: (error) => console.error(error.message) });
 }
