@@ -5,7 +5,7 @@ import { buildReport, reportToMarkdown } from '../src/pipeline/provenance.ts';
 import { escapeMarkdown, toHtml, toMarkdown } from '../src/pipeline/render.ts';
 import { layOut, type TemplateInput } from '../src/pipeline/templates/index.ts';
 import { linesOf } from '../src/pipeline/templates/layout.ts';
-import { analysis, exampleKb } from './fixtures.ts';
+import { analysis, exampleKb, requirement } from './fixtures.ts';
 
 const LANGS: Lang[] = ['it', 'en', 'de'];
 const MARKETS: Document['market'][] = ['ch-it', 'ch-en', 'ch-de'];
@@ -404,7 +404,13 @@ describe('provenance report', () => {
     entailment: null,
     decision: 'dropped',
   };
-  const report = buildReport(given.document, blocks, [...verifications, rejected], given.kb);
+  const report = buildReport(
+    given.document,
+    blocks,
+    [...verifications, rejected],
+    given.kb,
+    analysis(),
+  );
 
   it('covers every visible line, and every claim has a verification', () => {
     expect(report.lines).toHaveLength(linesOf(blocks).length);
@@ -439,11 +445,32 @@ describe('provenance report', () => {
     }
   });
 
+  it('lists the requirements no accepted claim answers, with entries that may', () => {
+    const { document, kb } = input();
+    document.sections[0]!.claims[0]!.addresses = ['req-1'];
+    const posting = analysis(
+      requirement('req-1', 'must', 'Kubernetes'),
+      requirement('req-2', 'must', 'Terraform'),
+      requirement('req-3', 'nice', 'COBOL | <b>'),
+    );
+    const { unanswered, ...rest } = buildReport(document, blocks, verifications, kb, posting);
+    expect(unanswered.map(({ id }) => id)).toEqual(['req-2', 'req-3']);
+    expect(unanswered[0]?.entries).toContain('skl-terraform');
+    expect(unanswered[0]?.entries.length).toBeLessThanOrEqual(5);
+    expect(unanswered[1]?.entries).toEqual([]);
+
+    const text = reportToMarkdown({ ...rest, unanswered });
+    expect(text).toContain(`| ${escapeMarkdown('COBOL | <b>')} | nice | – |`);
+    expect(reportToMarkdown(report)).toContain('## Unanswered requirements\n\nNone.');
+  });
+
   it.each<[string, Verification[]]>([
     ['was never verified', verifications.slice(1)],
     ['was changed afterwards', verifications.map((v) => ({ ...v, text: `${v.text}!` }))],
     ['was dropped', verifications.map((v) => ({ ...v, decision: 'dropped' as const }))],
   ])('refuses a document with a claim that %s', (_, checks) => {
-    expect(() => buildReport(given.document, blocks, checks, given.kb)).toThrow('no accepted');
+    expect(() => buildReport(given.document, blocks, checks, given.kb, analysis())).toThrow(
+      'no accepted',
+    );
   });
 });
