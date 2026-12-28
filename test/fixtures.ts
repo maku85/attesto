@@ -4,6 +4,7 @@ import { loadKb } from '../src/kb/load.ts';
 import type { KnowledgeBase } from '../src/kb/schema.ts';
 import type { LlmProvider, LlmRequest } from '../src/llm/provider.ts';
 import type { JobAnalysis } from '../src/pipeline/analyze.ts';
+import type { Job } from '../src/pipeline/produce.ts';
 import type { RunRequest } from '../src/pipeline/run.ts';
 import { saveJobAnalysis } from '../src/store/jobs.ts';
 
@@ -110,7 +111,7 @@ export class PipelineProvider implements LlmProvider {
 }
 
 /** A CV for a posting that asks for Kubernetes and CI/CD, with a stored analysis. */
-export function runRequest(db: DatabaseSync, provider: LlmProvider): RunRequest {
+export function runRequest(db: DatabaseSync, provider: LlmProvider): RunRequest & { job: Job } {
   const jobAnalysis = analysis(
     requirement('req-1', 'must', 'Kubernetes'),
     requirement('req-2', 'nice', 'CI/CD'),
@@ -122,7 +123,7 @@ export function runRequest(db: DatabaseSync, provider: LlmProvider): RunRequest 
     draftModel: 'draft-model',
     judgeModel: 'judge-model',
     kb: exampleKb(),
-    job: { id, analysis: jobAnalysis },
+    job: { id, posting: 'posting', analysis: jobAnalysis },
     type: 'cv',
     language: 'en',
     market: 'ch-en',

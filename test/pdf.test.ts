@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { findBrowser, htmlToPdf, requireBrowser } from '../src/pipeline/pdf.ts';
+import { countPages, findBrowser, htmlToPdf, requireBrowser } from '../src/pipeline/pdf.ts';
 import { produce, renderRun } from '../src/pipeline/produce.ts';
 import { openDb } from '../src/store/db.ts';
 import { findRunId, getRun } from '../src/store/runs.ts';
@@ -135,6 +135,11 @@ describe('rendering a past run', () => {
 
 const browser = findBrowser();
 describe.skipIf(!browser)('with a real browser', () => {
+  it('counts the pages', async () => {
+    const page = '<p style="break-after: page">x</p>';
+    expect(countPages(await htmlToPdf(browser!, `${page}${page}<p>x</p>`))).toBe(3);
+  }, 60_000);
+
   it.each(['classic', 'modern'] as const)(
     'prints %s as a PDF for the owner only',
     async (template) => {

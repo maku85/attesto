@@ -18,7 +18,7 @@ import { resolveJudgeModel, resolveModel } from '../llm/provider.ts';
 import { ReplayProvider } from '../llm/replay.ts';
 import { createServer } from '../mcp/server.ts';
 import { DOCUMENT_TYPES, MARKETS, TONES, VerifiableDocument } from '../pipeline/document.ts';
-import { requireBrowser } from '../pipeline/pdf.ts';
+import { countPages, requireBrowser } from '../pipeline/pdf.ts';
 import {
   type Appearance,
   analyzeAndStore,
@@ -168,7 +168,7 @@ async function generate(args: string[]): Promise<void> {
   try {
     onProgress('Analyzing the posting');
     const job = await analyzeAndStore(db, provider, posting);
-    const { document, verifications, files } = await produce({
+    const { document, verifications, report, files } = await produce({
       db,
       provider,
       draftModel: resolveModel(),
@@ -190,7 +190,12 @@ async function generate(args: string[]): Promise<void> {
     console.error(
       `Run ${document.runId}: ${count('accepted')} claims accepted, ${count('dropped')} dropped`,
     );
-    for (const file of files) console.log(file);
+    if (report.copied.length > 0) {
+      console.error(
+        `Warning: ${report.copied.length} phrase(s) copied from the posting, see the provenance report`,
+      );
+    }
+    printFiles(files);
   } finally {
     db.close();
   }
@@ -209,7 +214,7 @@ async function render(args: string[]): Promise<void> {
   try {
     const runId = findRunId(db, prefix);
     const files = await renderRun({ db, kb, runId, outDir: values.out, ...appearance });
-    for (const file of files) console.log(file);
+    printFiles(files);
   } finally {
     db.close();
   }
@@ -336,6 +341,15 @@ function onlyArgument(positionals: string[], what: string): string {
   const [value] = positionals;
   if (!value || positionals.length > 1) throw new UsageError(`Expected ${what}`);
   return value;
+}
+
+/** Paths go to standard output, for scripts; the rest is for the reader. */
+function printFiles(files: string[]): void {
+  for (const file of files) {
+    console.log(file);
+    const pages = file.endsWith('.pdf') ? countPages(readFileSync(file)) : 0;
+    if (pages > 0) console.error(`The PDF has ${pages} page(s)`);
+  }
 }
 
 function printJson(value: unknown): void {
