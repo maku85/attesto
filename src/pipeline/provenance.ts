@@ -1,8 +1,12 @@
 import type { KnowledgeBase } from '../kb/schema.ts';
 import { listSources } from '../kb/sources.ts';
+import type { JobAnalysis } from './analyze.ts';
 import type { Document, Verification } from './document.ts';
 import { escapeMarkdown } from './render.ts';
+import { retrieve } from './retrieve.ts';
 import { type Block, type Line, linesOf } from './templates/layout.ts';
+
+const MAX_RELATED_ENTRIES = 5;
 
 export type ProvenanceReport = {
   runId: string;
@@ -14,15 +18,21 @@ export type ProvenanceReport = {
   lines: (Line & { verification?: Verification })[];
   /** Every sentence that was rejected, including those that were then rewritten. */
   rejected: Verification[];
+  /**
+   * Requirements that no accepted sentence answers, going by what the drafter declared. `entries` are the
+   * best matches in the knowledge base; none may also mean that the keywords missed one.
+   */
+  unanswered: { id: string; kind: 'must' | 'nice'; text: string; entries: string[] }[];
   /** What the cited entries state, in the original language. */
   sources: { id: string; facts: string[] }[];
 };
 
 export function buildReport(
-  { runId, type, language, market, asOf }: Document,
+  { runId, type, language, market, asOf, sections }: Document,
   blocks: Block[],
   verifications: Verification[],
   kb: KnowledgeBase,
+  analysis: JobAnalysis,
 ): ProvenanceReport {
   const accepted = new Map(
     verifications
@@ -39,6 +49,10 @@ export function buildReport(
   const cited = new Set(
     lines.filter(({ origin }) => origin === 'claim').flatMap(({ sources }) => sources),
   );
+  const answered = new Set(
+    sections.flatMap(({ claims }) => claims.flatMap(({ addresses }) => addresses)),
+  );
+  const matches = retrieve(kb, analysis, { asOf });
   return {
     runId,
     type,
@@ -47,6 +61,17 @@ export function buildReport(
     asOf,
     lines,
     rejected: verifications.filter(({ decision }) => decision !== 'accepted'),
+    unanswered: analysis.requirements
+      .filter(({ id }) => !answered.has(id))
+      .map(({ id, kind, text }) => ({
+        id,
+        kind,
+        text,
+        entries: matches
+          .filter(({ requirements }) => requirements.includes(id))
+          .slice(0, MAX_RELATED_ENTRIES)
+          .map((match) => match.id),
+      })),
     sources: listSources(kb, asOf, kb.person.defaultLanguage)
       .filter(({ id }) => cited.has(id))
       .map(({ id, facts }) => ({ id, facts })),
@@ -99,6 +124,19 @@ export function reportToMarkdown(report: ProvenanceReport): string {
                 escapeMarkdown(reasons(verification)),
                 verification.decision === 'regenerate' ? 'rewritten' : 'dropped',
               ),
+            ),
+          ].join('\n'),
+      '## Unanswered requirements',
+      report.unanswered.length === 0
+        ? 'None.'
+        : [
+            'No verified sentence answers these, as far as the drafter declared. Skills, degrees and ' +
+              'other lines copied from the knowledge base are not counted. The entries are found by ' +
+              'keyword, which can miss some.\n',
+            row('Requirement', 'Kind', 'Entries that may answer it'),
+            row('--', '--', '--'),
+            ...report.unanswered.map(({ kind, text, entries }) =>
+              row(escapeMarkdown(text), kind, ids(entries)),
             ),
           ].join('\n'),
       '## Cited entries',

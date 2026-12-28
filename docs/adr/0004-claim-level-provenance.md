@@ -28,4 +28,6 @@ of an application is a claim about the candidate: "I am writing to apply for…"
 ## Consequences
 
 - A letter can say why the candidate fits what the company asks for, but not what the company is.
+- The report lists the requirements that no accepted sentence answers, going by what the drafter declared.
+  This is a hint for the reader. The evaluation counts more strictly; see [ADR 0007](0007-evaluation.md).
 - A sentence that combines two employers is possible only in the summary and in letters.

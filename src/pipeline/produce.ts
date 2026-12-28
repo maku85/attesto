@@ -52,7 +52,7 @@ export async function produce(request: ProduceRequest): Promise<ProduceResult> {
 
   onProgress?.('Rendering');
   const blocks = layOut({ document, kb, analysis: job.analysis, photo });
-  const report = buildReport(document, blocks, verifications, kb);
+  const report = buildReport(document, blocks, verifications, kb, job.analysis);
   const html = toHtml(blocks, { lang: document.language, type: document.type, template });
   const write = outputWriter(db, document.runId, join(outDir, baseName(document)));
   const files = [
@@ -99,7 +99,7 @@ export async function renderRun(request: RenderRequest): Promise<string[]> {
   }
   const { analysis } = storedJob(db, run.jobAnalysisId);
   const blocks = layOut({ document, kb, analysis, photo });
-  buildReport(document, blocks, verifications, kb);
+  buildReport(document, blocks, verifications, kb, analysis);
   const html = toHtml(blocks, { lang: document.language, type: document.type, template });
 
   mkdirSync(outDir, { recursive: true, mode: 0o700 });
