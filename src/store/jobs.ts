@@ -14,7 +14,15 @@ export function saveJobAnalysis(
   return id;
 }
 
-export function getJobAnalysis(db: DatabaseSync, id: string): JobAnalysis | undefined {
-  const row = db.prepare('SELECT analysis FROM job_analyses WHERE id = ?').get(id);
-  return row && JobAnalysis.parse(JSON.parse(String(row.analysis)));
+export function getJob(
+  db: DatabaseSync,
+  id: string,
+): { posting: string; analysis: JobAnalysis } | undefined {
+  const row = db.prepare('SELECT posting, analysis FROM job_analyses WHERE id = ?').get(id);
+  return (
+    row && {
+      posting: String(row.posting),
+      analysis: JobAnalysis.parse(JSON.parse(String(row.analysis))),
+    }
+  );
 }

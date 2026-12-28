@@ -30,4 +30,6 @@ of an application is a claim about the candidate: "I am writing to apply for…"
 - A letter can say why the candidate fits what the company asks for, but not what the company is.
 - The report lists the requirements that no accepted sentence answers, going by what the drafter declared.
   This is a hint for the reader. The evaluation counts more strictly; see [ADR 0007](0007-evaluation.md).
+- A sentence that repeats five or more words of the posting in a row is reported but kept: its facts are
+  supported, and only a person can say whether the wording matters. Tools, title and company do not count.
 - A sentence that combines two employers is possible only in the summary and in letters.

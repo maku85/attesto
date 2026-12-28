@@ -39,6 +39,12 @@ export function requireBrowser(): string {
   return browser;
 }
 
+/** 0 when the pages cannot be found. */
+// shortcut: Chrome writes page objects uncompressed; use a PDF parser if a browser stops doing so.
+export function countPages(pdf: Buffer): number {
+  return pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+}
+
 /** Prints with a profile of its own, which is deleted afterwards. */
 export async function htmlToPdf(browser: string, html: string): Promise<Buffer> {
   // Readable by the owner only, like everything else that holds personal data.

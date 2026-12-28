@@ -1,6 +1,7 @@
 import type { KnowledgeBase } from '../kb/schema.ts';
 import { listSources } from '../kb/sources.ts';
 import type { JobAnalysis } from './analyze.ts';
+import { copiedPhrases } from './copied.ts';
 import type { Document, Verification } from './document.ts';
 import { escapeMarkdown } from './render.ts';
 import { retrieve } from './retrieve.ts';
@@ -23,6 +24,8 @@ export type ProvenanceReport = {
    * best matches in the knowledge base; none may also mean that the keywords missed one.
    */
   unanswered: { id: string; kind: 'must' | 'nice'; text: string; entries: string[] }[];
+  /** Phrases of accepted sentences that are word for word in the posting. A warning, not a rejection. */
+  copied: { claimId: string; phrase: string }[];
   /** What the cited entries state, in the original language. */
   sources: { id: string; facts: string[] }[];
 };
@@ -32,7 +35,7 @@ export function buildReport(
   blocks: Block[],
   verifications: Verification[],
   kb: KnowledgeBase,
-  analysis: JobAnalysis,
+  { posting, analysis }: { posting: string; analysis: JobAnalysis },
 ): ProvenanceReport {
   const accepted = new Map(
     verifications
@@ -72,6 +75,11 @@ export function buildReport(
           .slice(0, MAX_RELATED_ENTRIES)
           .map((match) => match.id),
       })),
+    copied: sections
+      .flatMap(({ claims }) => claims)
+      .flatMap(({ id, text }) =>
+        copiedPhrases(text, posting, analysis).map((phrase) => ({ claimId: id, phrase })),
+      ),
     sources: listSources(kb, asOf, kb.person.defaultLanguage)
       .filter(({ id }) => cited.has(id))
       .map(({ id, facts }) => ({ id, facts })),
@@ -138,6 +146,15 @@ export function reportToMarkdown(report: ProvenanceReport): string {
             ...report.unanswered.map(({ kind, text, entries }) =>
               row(escapeMarkdown(text), kind, ids(entries)),
             ),
+          ].join('\n'),
+      '## Phrases copied from the posting',
+      report.copied.length === 0
+        ? 'None.'
+        : [
+            'A reader at the company may recognize these. Reword the entry they come from, or generate again.\n',
+            row('Claim', 'Phrase'),
+            row('--', '--'),
+            ...report.copied.map(({ claimId, phrase }) => row(claimId, escapeMarkdown(phrase))),
           ].join('\n'),
       '## Cited entries',
       ...report.sources.map(

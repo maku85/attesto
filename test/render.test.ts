@@ -404,13 +404,10 @@ describe('provenance report', () => {
     entailment: null,
     decision: 'dropped',
   };
-  const report = buildReport(
-    given.document,
-    blocks,
-    [...verifications, rejected],
-    given.kb,
-    analysis(),
-  );
+  const report = buildReport(given.document, blocks, [...verifications, rejected], given.kb, {
+    posting: '',
+    analysis: analysis(),
+  });
 
   it('covers every visible line, and every claim has a verification', () => {
     expect(report.lines).toHaveLength(linesOf(blocks).length);
@@ -453,7 +450,10 @@ describe('provenance report', () => {
       requirement('req-2', 'must', 'Terraform'),
       requirement('req-3', 'nice', 'COBOL | <b>'),
     );
-    const { unanswered, ...rest } = buildReport(document, blocks, verifications, kb, posting);
+    const { unanswered, ...rest } = buildReport(document, blocks, verifications, kb, {
+      posting: '',
+      analysis: posting,
+    });
     expect(unanswered.map(({ id }) => id)).toEqual(['req-2', 'req-3']);
     expect(unanswered[0]?.entries).toContain('skl-terraform');
     expect(unanswered[0]?.entries.length).toBeLessThanOrEqual(5);
@@ -464,13 +464,26 @@ describe('provenance report', () => {
     expect(reportToMarkdown(report)).toContain('## Unanswered requirements\n\nNone.');
   });
 
+  it('warns of phrases copied from the posting', () => {
+    const { document, kb } = input();
+    const { id, text } = document.sections[1]!.claims[0]!;
+    const job = { posting: `We will ${text}`, analysis: analysis() };
+    const { copied, ...rest } = buildReport(document, blocks, verifications, kb, job);
+    expect(copied).toEqual([{ claimId: id, phrase: text }]);
+    expect(reportToMarkdown({ ...rest, copied })).toContain(`| ${id} | ${escapeMarkdown(text)} |`);
+    expect(report.copied).toEqual([]);
+  });
+
   it.each<[string, Verification[]]>([
     ['was never verified', verifications.slice(1)],
     ['was changed afterwards', verifications.map((v) => ({ ...v, text: `${v.text}!` }))],
     ['was dropped', verifications.map((v) => ({ ...v, decision: 'dropped' as const }))],
   ])('refuses a document with a claim that %s', (_, checks) => {
-    expect(() => buildReport(given.document, blocks, checks, given.kb, analysis())).toThrow(
-      'no accepted',
-    );
+    expect(() =>
+      buildReport(given.document, blocks, checks, given.kb, {
+        posting: '',
+        analysis: analysis(),
+      }),
+    ).toThrow('no accepted');
   });
 });

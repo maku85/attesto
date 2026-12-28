@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { KnowledgeBase } from '../kb/schema.ts';
 import { type LlmProvider, resolveModel } from '../llm/provider.ts';
-import { getJobAnalysis, saveJobAnalysis } from '../store/jobs.ts';
+import { getJob, saveJobAnalysis } from '../store/jobs.ts';
 import { getRun, storeOutputHash } from '../store/runs.ts';
 import { analyzePosting, type JobAnalysis } from './analyze.ts';
 import type { Document } from './document.ts';
@@ -16,7 +16,7 @@ import { layOut } from './templates/index.ts';
 import type { Template } from './templates/styles.ts';
 import { changedSources } from './verify/document.ts';
 
-export type Job = { id: string; analysis: JobAnalysis };
+export type Job = { id: string; posting: string; analysis: JobAnalysis };
 
 export async function analyzeAndStore(
   db: DatabaseSync,
@@ -25,13 +25,13 @@ export async function analyzeAndStore(
 ): Promise<Job> {
   const model = resolveModel();
   const analysis = await analyzePosting(provider, model, posting);
-  return { id: saveJobAnalysis(db, { posting, model, analysis }), analysis };
+  return { id: saveJobAnalysis(db, { posting, model, analysis }), posting, analysis };
 }
 
 export function storedJob(db: DatabaseSync, id: string): Job {
-  const analysis = getJobAnalysis(db, id);
-  if (!analysis) throw new Error(`No job analysis has the ID ${id}`);
-  return { id, analysis };
+  const job = getJob(db, id);
+  if (!job) throw new Error(`No job analysis has the ID ${id}`);
+  return { id, ...job };
 }
 
 export type Appearance = {
@@ -40,7 +40,7 @@ export type Appearance = {
   /** A browser to print a PDF with; none is made without it. */
   browser?: string;
 };
-export type ProduceRequest = RunRequest & Appearance & { outDir: string };
+export type ProduceRequest = RunRequest & Appearance & { job: Job; outDir: string };
 export type ProduceResult = RunResult & { report: ProvenanceReport; files: string[] };
 
 /** Generates a document and writes it to disk, with its provenance report. */
@@ -52,7 +52,7 @@ export async function produce(request: ProduceRequest): Promise<ProduceResult> {
 
   onProgress?.('Rendering');
   const blocks = layOut({ document, kb, analysis: job.analysis, photo });
-  const report = buildReport(document, blocks, verifications, kb, job.analysis);
+  const report = buildReport(document, blocks, verifications, kb, job);
   const html = toHtml(blocks, { lang: document.language, type: document.type, template });
   const write = outputWriter(db, document.runId, join(outDir, baseName(document)));
   const files = [
@@ -97,9 +97,9 @@ export async function renderRun(request: RenderRequest): Promise<string[]> {
       `Entries behind the claims have changed since (${changed.join(', ')}). Generate it again.`,
     );
   }
-  const { analysis } = storedJob(db, run.jobAnalysisId);
-  const blocks = layOut({ document, kb, analysis, photo });
-  buildReport(document, blocks, verifications, kb, analysis);
+  const job = storedJob(db, run.jobAnalysisId);
+  const blocks = layOut({ document, kb, analysis: job.analysis, photo });
+  buildReport(document, blocks, verifications, kb, job);
   const html = toHtml(blocks, { lang: document.language, type: document.type, template });
 
   mkdirSync(outDir, { recursive: true, mode: 0o700 });

@@ -98,8 +98,8 @@ pnpm attesto generate --job evals/postings/en-platform-01.txt \
 ```
 
 This writes five files to `out/`: the CV as Markdown and HTML, the provenance report as Markdown and JSON,
-and a copy of the claims. The report also lists the requirements of the posting that no sentence answers.
-Add `--pdf` for a PDF, printed by an installed Chrome, Chromium or Edge, and `--template modern` for another
+and a copy of the claims. The report also lists the requirements of the posting that no sentence answers,
+and warns of phrases copied from it. Add `--pdf` for a PDF, printed by an installed Chrome, Chromium or Edge, and `--template modern` for another
 style. A past run can be restyled without calling an LLM:
 
 ```sh
