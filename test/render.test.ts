@@ -278,7 +278,7 @@ describe('letter', () => {
     expect(output).toContain('First. Second. Third. Fourth.\n\nFifth.');
   });
 
-  it('opens with what rests on a motivation alone', () => {
+  it('keeps the motivation where the drafter put it', () => {
     const claim = (id: string, text: string, ...sources: string[]) => ({
       id,
       text,
@@ -299,7 +299,7 @@ describe('letter', () => {
         },
       ],
     });
-    expect(output).toContain('Motivated.\n\nWorked. Available. Mixed.');
+    expect(output).toContain('Worked. Available. Mixed.\n\nMotivated.');
   });
 
   it('does without a company', () => {
