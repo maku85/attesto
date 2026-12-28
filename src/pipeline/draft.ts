@@ -28,8 +28,7 @@ const LANGUAGE_NAME: Record<Lang, string> = {
 
 const RULES = `How to write:
 - Write to convince this employer. Choose and order the facts by what the posting asks for, lead with
-  the strongest ones, and use active wording and concrete details. The choice of facts shows the fit;
-  saying it does not.
+  the strongest ones, and use active wording and concrete details.
 - Write as a person writes, not as a summary: short sentences, of varied length. A sentence names at
   most two actions; split a longer list into separate sentences, or keep only what matters.
 - Two sentences in a row never begin with the same words ("At Example I…"). Vary where the employer
@@ -74,8 +73,8 @@ After naming an employer once, leave out its legal form: "Example", not "Example
 const SLOT_RULES: Record<Document['type'], string> = {
   cv: `Write the text of a CV.
 - "summary": two or three sentences about the candidate, with the facts chosen for what the posting asks.
-  A CV describes the candidate only: no sentence mentions the posting, the role or the employer, nor
-  says that something fits, matches or suits them. A result belongs either here or in a bullet, never
+  The choice of facts shows the fit; saying it does not. A CV describes the candidate only: no sentence
+  mentions the posting, the role or the employer, nor says that something fits, matches or suits them. A result belongs either here or in a bullet, never
   in both. It mentions no skill of level "basic", even if the posting asks
   for it: the skills are listed elsewhere with their levels.
 - Every other slot is an experience or project: one to five bullet sentences, and up to eight for a
@@ -86,12 +85,17 @@ const SLOT_RULES: Record<Document['type'], string> = {
   letter: `Write the body of a cover letter: six to twelve connected sentences
 in "letter-body", which say why the candidate fits what this employer asks for. Order them by what the
 employer needs, not by employer or date: open with the candidate's strongest match for the role, then
-two or three themes from the posting, each backed by the strongest facts. Lead with what the candidate
-did, not with the requirement: in the whole letter at most two sentences mention what the employer asks
-for, and no two paragraphs open the same way ("You need X: I did Y", "For X, I did Y"). Earlier roles get one
+two or three themes from the posting, each backed by the strongest facts. The first sentence is
+something the candidate achieved that matters most for this role, never where or since when they work.
+One sentence in the opening paragraph, and at most one later, ties another fact to a concrete need of
+this employer, woven into the sentence in a few words. Weak: "You want fewer support requests: at Example
+I halved them." Strong: "Support requests, which you want to reduce, fell by half at Example after I
+rewrote the guides." Name only a need that the cited facts meet, and never just say that something fits.
+All other sentences leave the employer's needs out. No two paragraphs open the same way. Earlier roles get one
 sentence at most, and only if they add something. Start a paragraph ("newParagraph") with each theme.
 Name the employer or project a result belongs to. Salutation, the sentence that names the position, and the closing are
-printed elsewhere. Use the candidate's own statements only for motivation and availability.`,
+printed elsewhere. Use the candidate's own statements only for motivation and availability, and
+always include one of motivation if there is any.`,
 };
 
 /** The places text can go, with the sources each may cite. */

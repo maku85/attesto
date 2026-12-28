@@ -30,23 +30,15 @@ export function letterTemplate({ document, kb, analysis }: TemplateInput): Block
     claimId: id,
   });
 
-  // Why the person writes comes first, as a paragraph of its own.
-  const motivations = new Set(
-    kb.statements.filter(({ kind }) => kind === 'motivation').map(({ id }) => id),
-  );
-  const isMotivation = ({ sources }: Claim) =>
-    sources.length > 0 && sources.every((id) => motivations.has(id));
-  const opening = claims.filter(isMotivation).map(toLine);
-  const rest = claims.filter((claim) => !isMotivation(claim));
   // The drafter marks where a theme starts; without marks, a paragraph has three sentences.
-  const paragraphs = rest.some(({ newParagraph }) => newParagraph)
-    ? rest.reduce<Claim[][]>((groups, claim) => {
+  const paragraphs = claims.some(({ newParagraph }) => newParagraph)
+    ? claims.reduce<Claim[][]>((groups, claim) => {
         const last = groups.at(-1);
         if (!last || claim.newParagraph) groups.push([claim]);
         else last.push(claim);
         return groups;
       }, [])
-    : chunk(rest, SENTENCES_PER_PARAGRAPH);
+    : chunk(claims, SENTENCES_PER_PARAGRAPH);
 
   const posting = (text: string): Line => ({ text, origin: 'posting', sources: [] });
   const paragraph = (...lines: Line[]): Block => ({ kind: 'paragraph', lines });
@@ -60,7 +52,6 @@ export function letterTemplate({ document, kb, analysis }: TemplateInput): Block
     { kind: 'heading', line: posting(label.subject(analysis.title)) },
     paragraph(fixed(label.salutation)),
     paragraph(posting(label.opening(analysis.title, analysis.company))),
-    ...(opening.length > 0 ? [paragraph(...opening)] : []),
     ...paragraphs.map((group) => paragraph(...group.map(toLine))),
     ...(person.workCertificatesAvailable ? [paragraph(fromKb(label.certificates, person.id))] : []),
     paragraph(fixed(label.invitation)),
